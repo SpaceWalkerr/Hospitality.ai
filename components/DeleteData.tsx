@@ -41,7 +41,7 @@ export function DeleteDataButton({ className = "" }: { className?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-6 items-center text-sm text-ink-muted transition-colors hover:text-accent ${className}`}
+        className={className || "font-semibold underline decoration-rule-2 hover:decoration-ink"}
       >
         Delete my data
       </button>
@@ -52,7 +52,7 @@ export function DeleteDataButton({ className = "" }: { className?: string }) {
         description="This removes the policy you added, our reading of it, your hospital choices and your theme setting. It can’t be undone."
         footer={
           <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
+            <Button variant="line" onClick={() => setOpen(false)}>
               Keep it
             </Button>
             <Button
@@ -71,7 +71,7 @@ export function DeleteDataButton({ className = "" }: { className?: string }) {
           </>
         }
       >
-        <p className="text-sm text-ink-muted">
+        <p className="mt-3 text-base text-ink-2">
           Hospitality does not keep your document on its servers, so this is
           the only copy there is.
         </p>

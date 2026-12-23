@@ -61,6 +61,8 @@ type Session = {
   stage: JourneyStage;
   guidance: Partial<Record<JourneyStage, StageGuidance>>;
   visited: JourneyStage[];
+  /** Guidance the reader has ticked off, as "stage:title". */
+  done: string[];
 };
 
 const EMPTY: Session = {
@@ -83,6 +85,7 @@ const EMPTY: Session = {
   stage: "admission",
   guidance: {},
   visited: ["admission"],
+  done: [],
 };
 
 type Patch = Partial<Session> | ((prev: Session) => Partial<Session>);
@@ -163,6 +166,13 @@ export function useStore(): Ctx {
 
 /* ---------------- NDJSON stream consumption ---------------- */
 
+const NO_SIGNAL = "We couldn’t reach the server. Check your signal and try again.";
+const CUT_OFF = "The connection dropped before this finished. Check your signal and try again.";
+
+/** Plain words in place of the browser's "Failed to fetch". Aborts pass through. */
+const lost = (error: unknown, words: string) =>
+  (error as Error).name === "AbortError" ? error : new Error(words);
+
 export type StreamState = {
   running: boolean;
   status: { label: string; step: number; of: number } | null;
@@ -201,6 +211,8 @@ export function useNdjson() {
 
       let buffered = "";
       let frame: number | null = null;
+      /** Every stream closes with "done" or "error". Without one, it was cut off. */
+      let closed = false;
       const flush = () => {
         frame = null;
         handlers.onDelta?.(buffered);
@@ -212,6 +224,8 @@ export function useNdjson() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
           signal: controller.signal,
+        }).catch((e) => {
+          throw lost(e, NO_SIGNAL);
         });
 
         if (!res.ok || !res.body) {
@@ -232,7 +246,9 @@ export function useNdjson() {
         let carry = "";
 
         for (;;) {
-          const { done, value } = await reader.read();
+          const { done, value } = await reader.read().catch((e) => {
+            throw lost(e, CUT_OFF);
+          });
           if (done) break;
           carry += decoder.decode(value, { stream: true });
           const lines = carry.split("\n");
@@ -262,13 +278,18 @@ export function useNdjson() {
             if (event.type === "error") {
               setState((s) => ({ ...s, error: event.message }));
             }
+            if (event.type === "done" || event.type === "error") closed = true;
             handlers.onEvent?.(event);
           }
         }
 
         if (frame != null) cancelAnimationFrame(frame);
         flush();
-        setState((s) => ({ ...s, running: false, status: null }));
+        setState((s) => ({
+          running: false,
+          status: null,
+          error: s.error ?? (closed ? null : CUT_OFF),
+        }));
       } catch (error) {
         if (frame != null) cancelAnimationFrame(frame);
         if ((error as Error).name === "AbortError") {

@@ -57,8 +57,8 @@ function meridian(text: string): DemoBundle {
     policyNumber: "MHI/BLR/2025/0084412",
     kind: "private",
     policyHolder: "Ananya Ravindran",
-    validFrom: "2025-03-14",
-    validTo: "2026-03-13",
+    validFrom: "2026-03-14",
+    validTo: "2027-03-13",
     sumInsured: {
       amount: 500000,
       basis: "Family floater — shared across all four insured members in one policy year",
@@ -265,7 +265,7 @@ function meridian(text: string): DemoBundle {
         tone: "watch",
       },
     ],
-    brief: `Your Meridian Sampoorna Suraksha policy carries ₹5,00,000 of cover, shared as a floater across you, your spouse, your child and your mother, valid to 13 March 2026. A ₹50,000 cumulative bonus sits on top of that. Hospitalisation of more than 24 hours is covered up to that amount, along with 60 days of costs before admission and 90 days after.
+    brief: `Your Meridian Sampoorna Suraksha policy carries ₹5,00,000 of cover, shared as a floater across you, your spouse, your child and your mother, valid to 13 March 2027. A ₹50,000 cumulative bonus sits on top of that. Hospitalisation of more than 24 hours is covered up to that amount, along with 60 days of costs before admission and 90 days after.
 
 The constraint that matters tonight is the room. Room rent is payable only up to ₹5,000 a day, and ICU up to ₹10,000 a day. If you take a room above ₹5,000, clause 1.4 scales down every associated charge — surgeon, anaesthetist, theatre, nursing, consultant visits — in the same ratio the eligible rent bears to the rent actually charged. On a ₹10,000 room that halves those charges too, which is usually a far larger number than the room difference itself.
 
@@ -282,8 +282,8 @@ function pmjay(text: string): DemoBundle {
     policyNumber: "PMJAY-KA-29-0774-13920",
     kind: "government",
     policyHolder: "Mahadeva Naik",
-    validFrom: "2025-04-01",
-    validTo: "2026-03-31",
+    validFrom: "2026-04-01",
+    validTo: "2027-03-31",
     sumInsured: {
       amount: 500000,
       basis: "Per eligible family per year, floater, no cap on family size",
@@ -435,7 +435,7 @@ function pmjay(text: string): DemoBundle {
         tone: "watch",
       },
     ],
-    brief: `Your Ayushman Bharat PM-JAY entitlement gives your family ₹5,00,000 of hospitalisation cover for the year to 31 March 2026, shared across all five members with no cap on family size and no waiting period. There is no premium, no co-payment and no deductible. Pre-existing conditions are covered from the first day, and three days of costs before admission and fifteen days after are already inside the package rate.
+    brief: `Your Ayushman Bharat PM-JAY entitlement gives your family ₹5,00,000 of hospitalisation cover for the year to 31 March 2027, shared across all five members with no cap on family size and no waiting period. There is no premium, no co-payment and no deductible. Pre-existing conditions are covered from the first day, and three days of costs before admission and fifteen days after are already inside the package rate.
 
 The constraint is where you go, not what it costs. Clause 4.1 is absolute: the scheme pays only at empanelled hospitals, and treatment anywhere else is not reimbursable under any circumstance, including emergencies. The second constraint is the ward. Your entitlement is a general ward bed with bed charges built into the package rate; if you ask for a private room, clause 2.2 puts the room difference and any resulting tariff difference entirely on you.
 
@@ -449,11 +449,11 @@ function ridgeway(text: string): DemoBundle {
     insurer: "Ridgeway General Insurance Company Limited",
     insurerId: "ridgeway",
     planName: "Nexora Technologies Group Mediclaim",
-    policyNumber: "RGI/GMC/2025/NEXORA/0031",
+    policyNumber: "RGI/GMC/2026/NEXORA/0031",
     kind: "employer",
     policyHolder: "Farhan Qureshi",
-    validFrom: "2025-07-01",
-    validTo: "2026-06-30",
+    validFrom: "2026-07-01",
+    validTo: "2027-06-30",
     sumInsured: {
       amount: 400000,
       basis: "Per family per policy year, floater, with a discretionary ₹1,00,000 corporate buffer",
@@ -642,7 +642,7 @@ function ridgeway(text: string): DemoBundle {
         tone: "good",
       },
     ],
-    brief: `Your Nexora group mediclaim with Ridgeway carries ₹4,00,000 for the family for the year to 30 June 2026, with a further ₹1,00,000 corporate buffer that HR may release at its discretion. Because this is group cover, the usual waiting periods are waived from your date of joining — the 30-day wait, the specified illness list and pre-existing disease are all covered from day one. Only maternity still carries a nine-month wait.
+    brief: `Your Nexora group mediclaim with Ridgeway carries ₹4,00,000 for the family for the year to 30 June 2027, with a further ₹1,00,000 corporate buffer that HR may release at its discretion. Because this is group cover, the usual waiting periods are waived from your date of joining — the 30-day wait, the specified illness list and pre-existing disease are all covered from day one. Only maternity still carries a nine-month wait.
 
 The number to hold on to is ₹6,000 a day for the room and ₹12,000 for ICU. What makes this policy unusually forgiving is clause 1.4: if you take a costlier room, you pay only the room difference. Nothing else is scaled down. Set against that, a 10% co-payment applies to every admissible claim regardless of age, and a ₹10,000 deductible comes off the first claim of the policy year before that co-payment is calculated.
 

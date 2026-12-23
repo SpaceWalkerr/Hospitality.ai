@@ -2,63 +2,92 @@
 
 import Link from "next/link";
 import { forwardRef } from "react";
+import { usePageTurn } from "../PageTurn";
+import { ArrowRight } from "./Icons";
 
 /**
- * One button, five intents, three sizes.
+ * Buttons.
  *
- * primary   the single thing this view wants you to do (one per view)
- * secondary a real alternative
- * ghost     low-emphasis, inline
- * soft      tinted accent: selected states, "choose this"
- * danger    destructive
+ *   press   a solid block of carbon blue, for the thing to do here
+ *   line    ruled like a form box, for the alternative
+ *   text    underlined, for the minor
+ *   danger  the red stamp pad, for what cannot be taken back
  *
- * Disabled keeps its colour at reduced opacity rather than turning grey, so
- * the label stays readable. Loading keeps the width steady and announces
- * itself via aria-busy.
+ * `tear` is only for moving on to the next screen: the arrow becomes a
+ * counterfoil that starts to come away when you reach for it.
  */
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "soft" | "danger";
+export type ButtonVariant = "press" | "line" | "text" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
-const BASE =
-  "relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45";
-
 const VARIANT: Record<ButtonVariant, string> = {
-  primary:
-    "bg-accent text-accent-fg shadow-[var(--shadow-glow)] hover:bg-accent-hover hover:shadow-[0_14px_34px_-12px_color-mix(in_oklab,var(--color-accent)_70%,transparent)]",
-  secondary:
-    "border border-line-strong bg-surface text-ink shadow-[var(--shadow-xs)] hover:border-plum-300 hover:bg-plum-50",
-  ghost: "text-ink-muted hover:bg-surface-sunk hover:text-ink",
-  soft: "bg-accent-soft text-accent hover:bg-plum-200/70",
-  danger: "bg-clay-500 text-white hover:bg-clay-600 dark:text-canvas",
+  press: "bg-press text-press-fg disabled:opacity-45",
+  line: "border-[1.5px] border-ink bg-transparent text-ink hover:bg-sunk disabled:opacity-45",
+  text: "text-ink underline decoration-rule-2 hover:decoration-ink disabled:opacity-45",
+  danger: "bg-stop text-paper disabled:opacity-45",
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-sm",
-  md: "h-11 px-5 text-sm",
-  lg: "h-[52px] px-6 text-base",
+  sm: "min-h-10 px-4 text-sm pointer-coarse:min-h-11",
+  md: "min-h-12 px-5 text-base",
+  lg: "min-h-14 px-6 text-lg",
 };
 
-export function buttonClass(
-  variant: ButtonVariant = "primary",
-  size: ButtonSize = "md",
-  className = "",
-) {
-  return `${BASE} ${VARIANT[variant]} ${SIZE[size]} ${className}`;
+const TEAR_MAIN: Record<ButtonSize, string> = {
+  sm: "min-h-10 pr-3.5 pl-4 text-sm pointer-coarse:min-h-11",
+  md: "min-h-12 pr-4 pl-5 text-base",
+  lg: "min-h-14 pr-5 pl-6 text-lg",
+};
+const TEAR_STUB: Record<ButtonSize, string> = { sm: "w-10", md: "w-12", lg: "w-14" };
+
+export function buttonClass(variant: ButtonVariant = "press", size: ButtonSize = "md", className = "") {
+  return `btn ${VARIANT[variant]} ${SIZE[size]} ${className}`;
 }
 
 type Common = {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  /** Draw as a tear-off strip with an arrow. For moving to the next screen. */
+  tear?: boolean;
   className?: string;
+  children: React.ReactNode;
 };
+
+function Strip({
+  size,
+  loading,
+  children,
+}: {
+  size: ButtonSize;
+  loading?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <span className={`tear-main ${TEAR_MAIN[size]}`}>{children}</span>
+      <span className={`tear-stub ${TEAR_STUB[size]}`} aria-hidden="true">
+        {loading ? <Spinner className="size-[1.1em]" /> : <ArrowRight className="size-[1.15em]" />}
+      </span>
+    </>
+  );
+}
 
 export const Button = forwardRef<
   HTMLButtonElement,
   Common & React.ButtonHTMLAttributes<HTMLButtonElement>
 >(function Button(
-  { variant = "primary", size = "md", loading = false, className = "", children, disabled, type = "button", ...rest },
+  {
+    variant = "press",
+    size = "md",
+    loading = false,
+    tear = false,
+    className = "",
+    children,
+    disabled,
+    type = "button",
+    ...rest
+  },
   ref,
 ) {
   return (
@@ -67,37 +96,64 @@ export const Button = forwardRef<
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={buttonClass(variant, size, className)}
+      className={
+        tear
+          ? `btn tear disabled:opacity-45 ${loading ? "!opacity-100" : ""} ${className}`
+          : buttonClass(variant, size, className)
+      }
       {...rest}
     >
-      {loading && <Spinner />}
-      <span className={`inline-flex items-center gap-2 ${loading ? "opacity-80" : ""}`}>
-        {children}
-      </span>
+      {tear ? (
+        <Strip size={size} loading={loading}>
+          {children}
+        </Strip>
+      ) : (
+        <>
+          {loading && <Spinner />}
+          {children}
+        </>
+      )}
     </button>
   );
 });
 
 export function ButtonLink({
   href,
-  variant = "primary",
+  variant = "press",
   size = "md",
+  tear = false,
   className = "",
   children,
+  onClick,
   ...rest
-}: Common & { href: string } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
+}: Omit<Common, "loading"> & { href: string } & Omit<
+    React.AnchorHTMLAttributes<HTMLAnchorElement>,
+    "href"
+  >) {
+  const turn = usePageTurn();
   return (
-    <Link href={href} className={buttonClass(variant, size, className)} {...rest}>
-      {children}
+    <Link
+      href={href}
+      className={tear ? `btn tear ${className}` : buttonClass(variant, size, className)}
+      onClick={(e) => {
+        onClick?.(e);
+        // Leave new-tab and modified clicks to the browser.
+        if (!tear || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        turn(href);
+      }}
+      {...rest}
+    >
+      {tear ? <Strip size={size}>{children}</Strip> : children}
     </Link>
   );
 }
 
 export function Spinner({ className = "size-4" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" className={`${className} animate-spin`} fill="none" aria-hidden="true">
-      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
-      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <svg viewBox="0 0 16 16" className={`${className} animate-spin [animation-duration:700ms]`} fill="none" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" stroke="currentColor" strokeOpacity="0.3" strokeWidth="2.2" />
+      <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }

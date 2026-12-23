@@ -9,6 +9,13 @@
  * user, so the documents have to read like the real thing.
  *
  * No real insurer, hospital, or person is depicted.
+ *
+ * The policy periods are the current ones; the first to end is Meridian's, on
+ * 13 March 2027, and from the next day every screen stamps it Expired. Moving
+ * them on also means changing services/demoFixtures.ts,
+ * scripts/test-live-path.mjs and e2e/fixtures/meridian-policy.pdf, which no
+ * test compares. Meridian's waiting period in 3.3 stays: it runs 36 months
+ * from the policy's first inception on 14 March 2025, not from this renewal.
  */
 
 export type SamplePolicy = {
@@ -29,7 +36,7 @@ IRDAI Registration No. 148 | UIN: MRDHLIP24017V032425
 POLICY NUMBER: MHI/BLR/2025/0084412
 POLICY HOLDER: Ananya Ravindran
 INSURED MEMBERS: Self (38F), Spouse (41M), Dependent Child (9M), Mother (66F)
-PERIOD OF INSURANCE: From 00:00 hrs on 14 March 2025 to midnight of 13 March 2026
+PERIOD OF INSURANCE: From 00:00 hrs on 14 March 2026 to midnight of 13 March 2027
 SUM INSURED: Rs. 5,00,000 (Rupees Five Lakh only) on a FAMILY FLOATER basis,
 available in aggregate to all Insured Persons named above during one Policy Year.
 CUMULATIVE BONUS ACCRUED: Rs. 50,000 (10% for one claim-free year)
@@ -190,7 +197,7 @@ PM-JAY ID: PMJAY-KA-29-0774-13920
 AYUSHMAN CARD HOLDER: Mahadeva Naik
 FAMILY MEMBERS ENTITLED: 5 (as per SECC 2011 / State beneficiary database)
 DISTRICT: Bengaluru Urban
-ENTITLEMENT PERIOD: 01 April 2025 to 31 March 2026
+ENTITLEMENT PERIOD: 01 April 2026 to 31 March 2027
 
 CLAUSE 1 — BENEFIT COVER
 
@@ -296,12 +303,12 @@ CLAUSE 6 — EMPANELLED HEALTH CARE PROVIDERS (BENGALURU URBAN, EXTRACT)
 const RIDGEWAY = `RIDGEWAY GENERAL INSURANCE COMPANY LIMITED
 GROUP MEDICLAIM POLICY — CERTIFICATE OF INSURANCE
 Master Policy Holder: Nexora Technologies India Private Limited
-Master Policy No: RGI/GMC/2025/NEXORA/0031
+Master Policy No: RGI/GMC/2026/NEXORA/0031
 
 CERTIFICATE HOLDER: Employee ID NXT-4417
 NAME: Farhan Qureshi
 RELATIONSHIP COVERED: Self, Spouse, 2 Children, 2 Dependent Parents
-PERIOD: 01 July 2025 to 30 June 2026
+PERIOD: 01 July 2026 to 30 June 2027
 SUM INSURED: Rs. 4,00,000 per family per policy year, on a floater basis
 CORPORATE BUFFER: Rs. 1,00,000, available on HR approval once the family Sum
 Insured is exhausted, subject to Clause 8.3.

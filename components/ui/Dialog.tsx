@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Close } from "./Icons";
 
 /**
- * Modal surfaces: a centred Modal and a responsive Sheet (bottom sheet on
- * phones, right-hand side panel from 640px).
+ * Modal surfaces: a centred Modal and a responsive Sheet (slides up on
+ * phones, in from the right from 640px). `sheet` picks which paper it is: the
+ * insurer's original is white, our own slips take the colour of the page.
  *
  * Both handle the parts that are easy to forget: focus moves into the dialog
  * on open, Tab is trapped inside it, Escape closes it, focus returns to
@@ -27,7 +28,7 @@ function useDialog(open: boolean, onClose: () => void) {
       setMounted(true);
       return;
     }
-    const t = setTimeout(() => setMounted(false), 280);
+    const t = setTimeout(() => setMounted(false), 380);
     return () => clearTimeout(t);
   }, [open]);
 
@@ -84,7 +85,7 @@ function Backdrop({ shown, onClick }: { shown: boolean; onClick: () => void }) {
     <div
       onClick={onClick}
       aria-hidden="true"
-      className="absolute inset-0 bg-[#0d0a10]/40 backdrop-blur-[3px] transition-opacity duration-300"
+      className="absolute inset-0 bg-[#0a0b2b]/55 transition-opacity duration-200"
       style={{ opacity: shown ? 1 : 0 }}
     />
   );
@@ -122,11 +123,11 @@ export function Sheet({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className={`absolute right-0 bottom-0 flex max-h-[88dvh] w-full flex-col rounded-t-[22px] bg-surface shadow-[var(--shadow-sheet)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none sm:top-0 sm:h-full sm:max-h-none sm:w-[min(540px,92vw)] sm:rounded-none sm:rounded-l-[22px] ${
+        data-sheet="white"
+        className={`absolute right-0 bottom-0 flex max-h-[90dvh] w-full flex-col shadow-[var(--drop)] transition-transform duration-[380ms] ease-[var(--ease-drawer)] focus:outline-none sm:top-0 sm:h-full sm:max-h-none sm:w-[min(620px,92vw)] ${
           shown ? "translate-x-0 translate-y-0" : "translate-y-[102%] sm:translate-x-[102%] sm:translate-y-0"
         }`}
       >
-        <span className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
         {children}
       </div>
     </div>
@@ -168,26 +169,27 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         tabIndex={-1}
-        className={`relative w-full max-w-md rounded-[22px] border border-line bg-surface p-5 shadow-[var(--shadow-lg)] transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none sm:p-6 ${
-          shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-[0.98] opacity-0"
+        data-sheet="white"
+        className={`relative w-full max-w-lg p-6 shadow-[var(--drop)] transition-[opacity,transform] duration-[260ms] ease-[var(--ease-out)] focus:outline-none sm:p-8 ${
+          shown ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-[0.97] opacity-0"
         }`}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="font-display text-2xl text-ink">
+          <h2 id="modal-title" className="text-2xl">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mt-1 -mr-1 flex size-9 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-sunk hover:text-ink"
+            className="-mt-1 -mr-2 flex size-11 shrink-0 items-center justify-center text-ink-2 hover:text-ink"
           >
-            <Close />
+            <Close className="size-5" />
           </button>
         </div>
-        {description && <p className="mt-2 text-base text-ink-muted">{description}</p>}
+        {description && <p className="mt-3 text-base text-ink-2">{description}</p>}
         {children && <div className="mt-4">{children}</div>}
-        {footer && <div className="mt-6 flex flex-wrap justify-end gap-2">{footer}</div>}
+        {footer && <div className="mt-7 flex flex-wrap justify-end gap-3">{footer}</div>}
       </div>
     </div>
   );

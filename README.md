@@ -23,6 +23,9 @@ service layer, and in the UI:
   a visible `gaps` list rather than being filled in with what is "usually" true.
 - Every coverage claim carries a citation, and every citation is re-verified
   against the source text server-side before it reaches the screen.
+- It does **not** let an old policy pass for a live one. From the day after its
+  printed end date, every screen says the cover has ended and shows the line
+  that says so.
 
 A persistent, non-dismissible disclosure sits under the header on every screen,
 and every generated answer repeats the caveat in its own footer.
@@ -71,15 +74,15 @@ npm run test:e2e                  # builds, starts the production server, runs t
 npm run test:e2e:ui               # interactive runner
 ```
 
-Playwright tests on a desktop and a phone viewport (91 runs; pure-logic and
-API-level tests run on desktop only): the full flow from
-landing to journey, keyboard and focus behaviour, theme persistence, undo,
-404s, response headers, rate limiting (the limiter's maths against a fake
-clock, and 429s through the real middleware), plus axe WCAG 2.2 AA scans of every screen in light
-and dark. They run against the production standalone server on port 3100 with
-`ANTHROPIC_API_KEY` forced empty, so they are deterministic, cost nothing, and
-never send a document to a model. Set `E2E_SKIP_BUILD=1` to reuse an existing
-build.
+Playwright tests on a desktop and a phone viewport (158 runs; pure-logic and
+API-level tests run on desktop only): the full flow from landing to journey,
+keyboard and focus behaviour, theme persistence, undo, 404s, response headers,
+what every screen says from the minute a policy runs out, rate limiting (the
+limiter's maths against a fake clock, and 429s through the real middleware),
+plus axe WCAG 2.2 AA scans of every screen in light and dark. They run against
+the production standalone server on port 3100 with `ANTHROPIC_API_KEY` forced
+empty, so they are deterministic, cost nothing, and never send a document to a
+model. Set `E2E_SKIP_BUILD=1` to reuse an existing build.
 
 **Live-path test.** Demo Mode never calls the Anthropic SDK, so the e2e suite
 cannot see the code that only runs once a key is set. `npm run test:live-path`
@@ -239,7 +242,8 @@ so many clients together can't run a live key up either. Limits live in
   `server-only`, so the build fails if a browser component imports it.
   Before this, the system prompts, the Anthropic SDK and Zod were all shipped
   to every visitor — no key was exposed, but it cost about 50 kB on every
-  page. Browser code uses `lib/format`, `lib/journey` and `lib/policyRules`.
+  page. Browser code uses `lib/format`, `lib/journey`, `lib/policyRules`
+  and `lib/policyPeriod`.
 - **Dependencies.** `unpdf` is on 1.x, which removed the `canvas → tar`
   chain behind 12 advisories (one critical). `npm audit --omit=dev` now
   reports one item: the `postcss` that Next.js 15 bundles for build-time CSS
@@ -271,6 +275,11 @@ What is **not** delegated:
   Citations are stamped `exact`, `fuzzy` or `unverified`, and the UI renders
   the three differently — an unverifiable claim is visibly flagged rather than
   quietly presented as fact.
+- **Expiry.** The model doesn't know today's date, so `lib/policyPeriod.ts`
+  compares the end date with the date in India. Telling a family with cover
+  that they have none is the worse mistake, so the last day still counts, an
+  end date that isn't plain is never treated as expired, and one that the
+  document doesn't bear out is put to the reader as a question.
 
 The plain-language brief is a second, streamed call over the extraction only.
 
@@ -332,7 +341,14 @@ lib/
   store.tsx             Session context + the NDJSON stream hook
   data/                 Fixtures: 3 policies, 14 hospitals, localities
   services/             The three agents, plus client, verification, demo mode
-components/             Shell, citation drawer, cap meter, hospital card, primitives
+  quoteCheck.ts         Finds a quote in the source; the server and the landing page run it
+  policyPeriod.ts       Whether a policy has run out, and the line that proves it
+  bill.ts               The matching engine's bill arithmetic, line by line
+components/
+  landing/              The peeling policy, the bill you can drag, the quote you can edit
+  ui/                   Buttons, stamps, pen marks, fields, dialogs, loading and error states
+  viz/                  The trade-off plot
+  …                     Shell, page turn, citation drawer, cap meter, hospital card
 ```
 
 **Data** lives behind repository-shaped accessors (`listHospitals()`,
@@ -360,84 +376,94 @@ token-per-render loop stutters, and this screen should feel calm.
 
 ## Design
 
-A considered visual identity rather than component-library defaults.
+**Your policy, in triplicate.** The look comes from the thing people are already
+holding at the billing counter: an Indian hospital bill book, coloured carbonless
+paper in sets with one ink. The colour of the paper says what kind of answer you
+are reading. White is the insurer's own words, pink is what they mean, yellow is
+what it costs, and green is what to do and by when. The header is the cloth
+binding every sheet hangs from, and the footer is the grey board at the back.
 
-**Quiet Plum.** Deep aubergine ink and a plum primary on a warm grey ground,
-with one decorative form — the portico from the wordmark — reused as the hero
-watermark, the section dividers and the journey's stage arc. Reusing a single
-shape is what makes a restrained palette read as an identity rather than as a
-theme.
+`DESIGN.md` is the full reference: every token, every component, and the rules
+that keep new screens in the same book.
 
-**Voice and data are different typefaces.** Fraunces (optical-size and
-"soft" axes) carries anything the reader has to sit with: headings, the
-plain-language brief, an italic accent on the line that matters. Every *figure*
-wears Instrument Sans, semibold, tabular — numerals need to be unambiguous more
-than characterful, and a serif hero number reads as decoration rather than as a
-fact someone is about to act on.
+**Two voices, two typefaces.** The insurer is always set in Times. We are always
+set in Anek, one design drawn across ten Indian scripts by Ek Type in Mumbai. Its
+width axis fits the headline to a printed measure, and makes an amount heavier and
+wider the more of it is yours to pay.
 
-**One answer per screen.** Each screen opens with a single "verdict" block — the
-policy and its sum insured, the top-matched hospital and what you'd pay, the
-current stage — on a softly lit surface. Everything else is visibly secondary,
-and the next step follows you in a sticky bar once the verdict scrolls away.
+**Every mark means something.** A rubber stamp is a verdict or a deadline. A
+ballpoint ring or tick is a choice you made. A perforation is where you tear to
+move on. Every citation is a corner of the original sheet, turned up so its carbon
+back shows, and it opens the policy at that line.
 
-**Chrome is muted; data is chromatic.** Chips, accent rules and text use the
-sage/ochre/clay steps. Anything that encodes a value — a meter fill, a split
-bar, a plotted point — uses the deeper `--color-viz-*` trio, so the data is the
-only loud thing on screen.
+**The landing page proves it instead of saying it.** Three things there are real,
+not illustrations of the product:
 
-**Tokens, not values.** Everything lives in `app/globals.css`: a ten-step type
-scale (nothing smaller than 12px; body at 15px), radius and shadow scales, and
-colour tokens with a full dark theme that redefines the same names under
-`[data-theme="dark"]`, so markup never branches on theme. Reusable components
-(buttons, segmented controls, chips, fields, sheet/modal with focus trapping,
-toasts, skeletons, empty and error states) live in `components/ui/`.
+- The policy peels off the page (WebGL, no library). Grab it, throw it, or scroll.
+- Drag the room rate and every line of the bill is cut, by the matching engine's
+  own arithmetic (`lib/bill.ts`).
+- Change a word in a quote and its stamp comes off. That is the same check the
+  server runs on every citation (`lib/quoteCheck.ts`).
 
-**Light and dark.** The theme follows the system by default, with a
-System / Light / Dark toggle in the header and footer; a pre-paint script
-prevents a flash of the wrong theme. Light suits a bright corridor; dark suits
-a dim ward at 3am.
+**One answer per screen.** Each screen opens with a single verdict: the policy and
+its sum insured, the top-matched hospital and what you'd pay, the current stage.
+The next step follows you in a slim bar once the verdict scrolls away.
 
-Fully responsive and phone-first — top stepper becomes a bottom tab bar, the
-citation drawer becomes a bottom sheet, the stage arc becomes a vertical spine,
-case inputs collapse to a one-line summary, wide tables scroll inside their own
-containers. `prefers-reduced-motion` is honoured throughout, and every scroll
-reveal carries a timeout fail-safe so content can never be left permanently
-invisible. Entry animations fill `backwards`, never `both`: a finished
-animation must not leave a transform behind, or it becomes the containing
+**Tokens, not values.** `data-sheet="pink"` on any element sets the paper, the
+inks and every status colour for what is inside it, so no component knows which
+page it is on. It all lives in `app/globals.css`. Components are in
+`components/ui/`.
+
+**Light and dark.** The theme follows the system by default, with a System / Light
+/ Dark switch in the header and footer, and a pre-paint script prevents a flash of
+the wrong one. At night each paper goes dark in its own hue, so pink still means
+what pink meant.
+
+**Phone first.** The index tabs move to the bottom edge, the policy opens from the
+bottom, case inputs collapse to a one-line summary, and every control has at least
+44px of reach. If a connection drops halfway through an answer, what arrived stays
+on the page with a way to fetch the rest. `prefers-reduced-motion` replaces the
+peeling sheet with a flat one, stops the page being held in place, and turns page
+turns into ordinary navigation. Entry animations fill `backwards`, never `both`: a
+finished animation must not leave a transform behind, or it becomes the containing
 block for every `position: fixed` descendant.
+
+**The share card** is drawn in code (`app/opengraph-image.tsx`). Its lettering is
+saved as outlines, because the image renderer can't read the font. If the words or
+the typeface change, run `npm run build && node scripts/og-lettering.mjs`.
 
 ### Data visualization
 
 Two custom visualizations, both chosen by the data's job rather than by taste.
 
-**The cap meter** — room rent against the daily limit. Two stacked segments
-separated by a 2px surface gap rather than a stroke, with the over-cap portion
-hatched as well as red so it survives print and forced-colors. Excess is drawn
-as an overhang past the limit line, so excess reads as excess.
+**The cap meter** (`components/CapMeter.tsx`): room rent against the daily limit.
+What runs past the limit is drawn beyond a printed limit line, hatched as well as
+red, so excess reads as excess in print, in forced colours, and to anyone who
+can't tell the two hues apart.
 
-**The trade-off plot** (`components/viz/TradeOffPlot.tsx`) — distance against
-what you pay, which is the brief's "surface the trade-offs" requirement taken
-literally. A ranked list flattens a two-dimensional decision into one number; a
-scatter shows the cheap-and-close corner and what it costs to leave it. It is
-how you discover, at a glance, that a hospital can be in-network *and* cashless
-and still leave ₹1.5 lakh with you, because proportionate deduction applies.
+**The trade-off plot** (`components/viz/TradeOffPlot.tsx`): distance against what
+you pay, which is the brief's "surface the trade-offs" requirement taken literally.
+A ranked list flattens a two-dimensional decision into one number; a scatter shows
+the cheap-and-close corner and what it costs to leave it. It is how you discover,
+at a glance, that a hospital can be in-network *and* cashless and still leave
+₹1.5 lakh with you, because proportionate deduction applies.
 
 Network status is a **state**, so it wears the reserved status trio, and never
-colour alone: each state also carries its own shape and appears in the legend
-with a label. Three states is also the all-pairs series cap the palette was
-validated against. Hit targets are 15px around 9px marks, tooltips answer to
-keyboard focus as well as hover, and the ranked list below the chart is its
-table view — every plotted value is readable there without hovering anything.
+colour alone: each state also carries its own shape and appears in the key with a
+label. Three states is also the all-pairs series cap the palette was validated
+against. Pointing anywhere picks the nearest mark and rules it off to both axes,
+every mark can be reached by keyboard, and the line under the chart spells out the
+one you are on. The ranked list below is its table view.
 
-The palette is computed, not eyeballed, in both themes. Light, against
-`#fffdfb`: worst CVD ΔE **10.3** (deutan; target ≥8), worst normal-vision ΔE
-**20.0** (floor ≥15). Dark, against `#1e1823`: worst CVD ΔE **9.7**,
-normal-vision ΔE **16.1**. All six marks clear 3:1 contrast. Re-run before
-changing any of them:
+Both are always drawn on the white sheet, so there is one surface per theme to
+validate, and the palette is computed rather than eyeballed. Light, against
+`#fcfcff`: worst CVD ΔE **9.8** (deutan; target ≥8), worst normal-vision ΔE
+**21.0** (floor ≥15). Dark, against `#17182f`: worst CVD ΔE **9.7**, normal-vision
+ΔE **16.1**. All six marks clear 3:1 contrast. Re-run before changing any of them:
 
 ```bash
-node scripts/validate_palette.js "#00846c,#b8871c,#9e2b23" --mode light --surface "#fffdfb" --pairs all
-node scripts/validate_palette.js "#18a07e,#bb881a,#c04637" --mode dark --surface "#1e1823" --pairs all
+node scripts/validate_palette.js "#00846c,#bd8a12,#a8102a" --mode light --surface "#fcfcff" --pairs all
+node scripts/validate_palette.js "#18a07e,#bb881a,#c04637" --mode dark --surface "#17182f" --pairs all
 ```
 
 ## Data
@@ -470,3 +496,5 @@ warns about anything older than six months.
 - Bed availability, tariffs and empanelment are static rather than live feeds.
 - Distances are straight-line, not drive time.
 - Demo Mode cannot parse arbitrary documents.
+- The model isn't told today's date, so its written answers never mention that a
+  policy has run out. The notice above them on every screen does.

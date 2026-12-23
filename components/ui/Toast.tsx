@@ -1,10 +1,11 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { CheckCircle, Close, Info, Alert } from "./Icons";
+import { Close } from "./Icons";
+import { PenTick } from "./Marks";
 
 /**
- * Toasts: instant, low-stakes confirmation that an action landed.
+ * Toasts: a slip of paper confirming that an action landed.
  *
  * One polite live region, newest at the bottom, at most three on screen.
  * An action (usually "Undo") extends the timeout so there is time to reach
@@ -58,7 +59,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[70] flex flex-col items-center gap-2 px-4 md:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[70] flex flex-col items-center gap-2 px-4 md:right-6 md:bottom-6 md:left-auto md:items-end md:px-0"
       >
         {items.map((t) => (
           <Toast key={t.id} item={t} onClose={() => dismiss(t.id)} />
@@ -68,22 +69,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-const TONE: Record<Tone, { Icon: typeof Info; color: string }> = {
-  success: { Icon: CheckCircle, color: "text-sage-500" },
-  info: { Icon: Info, color: "text-plum-400" },
-  error: { Icon: Alert, color: "text-clay-500" },
-};
-
 function Toast({ item, onClose }: { item: ToastItem; onClose: () => void }) {
-  const { Icon, color } = TONE[item.tone ?? "success"];
+  const tone = item.tone ?? "success";
   return (
-    <div className="animate-toast pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-2xl border border-line bg-surface/95 py-3 pr-2 pl-4 shadow-[var(--shadow-lg)] backdrop-blur-md">
-      <Icon className={`mt-0.5 size-[18px] shrink-0 ${color}`} />
+    <div
+      data-sheet="white"
+      className="animate-slip pointer-events-auto flex w-full max-w-md items-start gap-3 py-3.5 pr-2 pl-4 shadow-[var(--drop)] md:w-[400px]"
+    >
+      {tone === "success" && <PenTick on className="-mt-1 size-6 shrink-0 text-pen" />}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-ink">{item.title}</p>
-        {item.description && (
-          <p className="mt-0.5 text-xs text-ink-muted">{item.description}</p>
-        )}
+        <p className={`text-base font-bold ${tone === "error" ? "text-stop" : ""}`}>{item.title}</p>
+        {item.description && <p className="mt-0.5 text-sm text-ink-2">{item.description}</p>}
       </div>
       {item.action && (
         <button
@@ -92,7 +88,7 @@ function Toast({ item, onClose }: { item: ToastItem; onClose: () => void }) {
             item.action!.onClick();
             onClose();
           }}
-          className="shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold text-accent transition-colors hover:bg-accent-soft"
+          className="min-h-10 shrink-0 px-2 pointer-coarse:min-h-11 text-sm font-bold text-ink underline decoration-rule-2 hover:decoration-ink"
         >
           {item.action.label}
         </button>
@@ -101,9 +97,9 @@ function Toast({ item, onClose }: { item: ToastItem; onClose: () => void }) {
         type="button"
         onClick={onClose}
         aria-label="Dismiss"
-        className="flex size-8 shrink-0 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-sunk hover:text-ink"
+        className="flex size-10 shrink-0 pointer-coarse:size-11 items-center justify-center text-ink-2 hover:text-ink"
       >
-        <Close className="size-3.5" />
+        <Close className="size-4" />
       </button>
     </div>
   );

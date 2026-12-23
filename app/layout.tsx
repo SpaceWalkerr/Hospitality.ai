@@ -1,32 +1,55 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Instrument_Sans } from "next/font/google";
+import { Anek_Devanagari, Anek_Kannada, Anek_Latin, Kalam } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { CitationProvider } from "@/components/Citation";
 import { ToastProvider } from "@/components/ui/Toast";
+import { PageTurnListener } from "@/components/PageTurn";
 import { THEME_BOOT_SCRIPT } from "@/components/ThemeToggle";
 import { SITE_URL } from "@/lib/site";
 
 /**
- * Fraunces carries the voice. Its optical-size axis keeps it warm at hero
- * sizes and comfortable in the plain-language brief, and the SOFT axis rounds
- * it off so it reads as reassuring rather than formal.
+ * Anek is the printer's face. It is one design drawn across ten Indian
+ * scripts by Ek Type in Mumbai, and its width axis is what lets a headline
+ * fill a measure exactly and what lets a figure grow wider as it grows
+ * larger. It has true tabular figures and its own rupee sign (latin-ext).
  *
- * Instrument Sans handles the interface and every number, where labels and
- * figures need to stay unambiguous at small sizes. It ships tabular figures.
+ * Kannada and Devanagari set the stage names the way Karnataka hospital
+ * signs do, in three languages. They are not preloaded: most of the page
+ * never needs them.
+ *
+ * Kalam is the ballpoint: a few words noted beside a choice, never a figure
+ * anyone has to act on. Only the landing page has any, far down the page, so
+ * it is not preloaded either.
+ *
+ * The insurer's words are set in Times, which every device already has.
  */
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["SOFT", "opsz"],
-  variable: "--font-fraunces",
+const anek = Anek_Latin({
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+  variable: "--font-anek",
   display: "swap",
 });
-
-const instrument = Instrument_Sans({
-  subsets: ["latin"],
-  variable: "--font-instrument",
+const anekKannada = Anek_Kannada({
+  subsets: ["kannada"],
+  weight: "600",
+  variable: "--font-anek-kannada",
   display: "swap",
+  preload: false,
+});
+const anekDevanagari = Anek_Devanagari({
+  subsets: ["devanagari"],
+  weight: "600",
+  variable: "--font-anek-devanagari",
+  display: "swap",
+  preload: false,
+});
+const kalam = Kalam({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-kalam",
+  display: "swap",
+  preload: false,
 });
 
 const description =
@@ -51,8 +74,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f4f1" },
-    { media: "(prefers-color-scheme: dark)", color: "#141017" },
+    { media: "(prefers-color-scheme: light)", color: "#17196b" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0b2b" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -67,7 +90,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${instrument.variable}`}
+      data-scroll-behavior="smooth"
+      className={`${anek.variable} ${anekKannada.variable} ${anekDevanagari.variable} ${kalam.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -75,16 +99,17 @@ export default function RootLayout({
             wrong theme. Must stay inline and synchronous. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="bg-paper grain min-h-dvh antialiased">
+      <body className="min-h-dvh">
         <a
           href="#main"
-          className="sr-only z-[60] rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-[60] rounded-[3px] bg-press px-4 py-2.5 text-sm font-bold text-press-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Skip to content
         </a>
         <StoreProvider>
           <ToastProvider>
             <CitationProvider>{children}</CitationProvider>
+            <PageTurnListener />
           </ToastProvider>
         </StoreProvider>
       </body>

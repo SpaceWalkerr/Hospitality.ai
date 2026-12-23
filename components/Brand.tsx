@@ -1,40 +1,27 @@
-export function Mark({ className = "h-6 w-6" }: { className?: string }) {
+/** The doorway: a hospital you are being shown into. */
+export function Mark({ className = "size-6" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={className}>
       <path
-        d="M3.5 28.5V16a12.5 12.5 0 0 1 25 0v12.5"
+        d="M3.8 29V16a12.2 12.2 0 0 1 24.4 0v13"
         stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
+        strokeWidth="3.6"
+        strokeLinecap="square"
       />
-      <path
-        d="M11.5 28.5V21a4.5 4.5 0 0 1 9 0v7.5"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="12.4" r="2.1" fill="currentColor" />
+      <path d="M11.4 29v-7.6a4.6 4.6 0 0 1 9.2 0V29" stroke="currentColor" strokeWidth="3.6" strokeLinecap="square" />
+      <circle cx="16" cy="12" r="2.4" fill="currentColor" />
     </svg>
   );
 }
 
-export function Wordmark({ compact = false }: { compact?: boolean }) {
+export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <Mark className="h-[22px] w-[22px] text-plum-500" />
-      <span className="font-display text-xl leading-none font-medium tracking-[-0.02em] text-ink">
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      <Mark className="size-[25px]" />
+      {/* Anek sits high on its line; the nudge centres it on the doorway. */}
+      <span className="translate-y-[2px] text-[22px] leading-none font-[780] tracking-[-0.03em] max-[349px]:sr-only">
         Hospitality
       </span>
-      {!compact && (
-        <span className="hidden text-label leading-none font-medium tracking-[0.14em] text-ink-subtle uppercase sm:inline">
-          Care navigation
-        </span>
-      )}
     </span>
   );
 }

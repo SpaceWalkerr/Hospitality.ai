@@ -1,34 +1,47 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { CapMeter } from "@/components/CapMeter";
 import { CitationChip } from "@/components/Citation";
-import { CountUp, Reveal } from "@/components/motion";
+import { ExpiredNotice, useEnded } from "@/components/ExpiredNotice";
 import { SectionNav, StickyNext } from "@/components/PageNav";
+import { tearLeaf } from "@/components/PageTurn";
+import { RoomRange } from "@/components/RoomRange";
 import {
   ButtonLink,
-  Dot,
+  DateStamp,
   ErrorState,
-  Expander,
-  Eyebrow,
-  HeroFigure,
-  Pill,
-  SectionHeading,
-  Skeleton,
-  SkeletonCard,
+  Interrupted,
+  PenCross,
+  PenRing,
+  PenTick,
+  Stamp,
   StatusLine,
   StreamingProse,
+  Tag,
+  TickBox,
+  UnfilledLines,
+  weigh,
 } from "@/components/ui";
 import type { Tone } from "@/components/ui";
-import { ArrowRight, Check, Spark } from "@/components/ui/Icons";
 import { useNdjson, useStore } from "@/lib/store";
 import { formatDate, inr } from "@/lib/format";
 import type { Citation, Exclusion, NormalizedPolicy } from "@/lib/types";
 
+/**
+ * The pink sheet: what your policy means.
+ *
+ * It opens with one printed form, so each answer sits in a fixed place and a
+ * box with nothing in it says so. Below that the paper changes with the kind
+ * of answer: yellow for what it costs, green for what to do by when, white
+ * for what the document leaves blank.
+ */
+
 export default function CoveragePage() {
   return (
-    <AppShell>
+    <AppShell sheet="pink">
       <Coverage />
     </AppShell>
   );
@@ -50,7 +63,8 @@ function Coverage() {
         : { text: session.source.text, name: session.source.name, consent: session.consent },
       {
         onEvent: (e) => {
-          if (e.type === "policy") update({ policy: e.policy });
+          // The insurer's sheet comes off, and this is what was under it.
+          if (e.type === "policy") tearLeaf(() => update({ policy: e.policy }));
           if (e.type === "points") update({ points: e.points });
         },
         onDelta: (full) => update({ brief: full }),
@@ -70,18 +84,18 @@ function Coverage() {
   }, [hydrated, session.source, session.policy, router, parse]);
 
   if (!hydrated || (!session.policy && !error)) {
-    return <ParsingPanel status={status} />;
+    return <ParsingPanel status={status} text={session.source?.text ?? ""} />;
   }
 
   if (error && !session.policy) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
+      <div className="wrap max-w-3xl py-14 lg:py-20">
         <ErrorState
           title="We couldn’t read this policy"
           message={error}
           onRetry={parse}
           secondary={
-            <ButtonLink href="/#start" variant="secondary" size="sm">
+            <ButtonLink href="/#start" variant="line">
               Choose a different policy
             </ButtonLink>
           }
@@ -97,217 +111,204 @@ function Coverage() {
     { id: "room", label: "Room" },
     { id: "costs", label: "What you pay" },
     policy.subLimits.length ? { id: "sublimits", label: "Sub-limits" } : null,
+    { id: "deadlines", label: "Deadlines" },
     policy.exclusions.length ? { id: "exclusions", label: "Not covered" } : null,
     policy.networkHospitals.length ? { id: "network", label: "Network" } : null,
     policy.gaps.length ? { id: "gaps", label: "Unknowns" } : null,
   ].filter((s): s is { id: string; label: string } => !!s);
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-10 sm:px-6 sm:pt-8">
+    <>
       <Verdict policy={policy} demo={config?.demo ?? false} />
 
-      <SectionNav sections={sections} label="Coverage sections" className="mt-6" />
+      <SectionNav sections={sections} label="Coverage sections" />
 
-      <section id="summary" tabIndex={-1} className="mt-8 focus:outline-none">
-        <h2 className="sr-only">Summary</h2>
-        <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-          <BriefCard
+      <section id="summary" tabIndex={-1} className="focus:outline-none">
+        <div className="wrap grid gap-x-16 gap-y-12 py-14 lg:grid-cols-[7fr_5fr] lg:py-20 [&>*]:min-w-0">
+          <Brief
             brief={session.brief}
             streaming={running}
             status={status}
             demo={config?.demo ?? false}
+            error={error}
+            onRetry={parse}
           />
           <SummaryPoints points={session.points} loading={running && !session.points.length} />
         </div>
       </section>
 
-      <Reveal><RoomSection policy={policy} /></Reveal>
-      <Reveal><CostSection policy={policy} /></Reveal>
-      <Reveal><SubLimitSection policy={policy} /></Reveal>
-      <Reveal><ExclusionSection policy={policy} /></Reveal>
-      <Reveal><NetworkSection policy={policy} /></Reveal>
-      <Reveal><GapSection policy={policy} /></Reveal>
+      <div data-sheet="yellow" className="torn-top">
+        <RoomSection policy={policy} />
+        <CostSection policy={policy} />
+        <SubLimitSection policy={policy} />
+      </div>
 
-      <Reveal>
-        <NextStep />
-      </Reveal>
+      <DeadlineSection policy={policy} />
+
+      {(policy.exclusions.length > 0 || policy.networkHospitals.length > 0) && (
+        <div data-sheet="pink" className="torn-top">
+          <ExclusionSection policy={policy} />
+          <NetworkSection policy={policy} />
+        </div>
+      )}
+
+      <GapSection policy={policy} />
+      <NextStep />
 
       <StickyNext showAfter="verdict" hideWhen="next-step">
-        <span className="min-w-0 truncate text-sm text-ink-muted">
-          <span className="hidden sm:inline">Next: </span>
-          <span className="font-medium text-ink">find hospitals this cover fits</span>
+        <span className="min-w-0 text-sm leading-tight text-balance">
+          Next: <strong>find hospitals this cover fits</strong>
         </span>
-        <ButtonLink href="/hospitals" size="sm">
-          Find hospitals <ArrowRight className="size-3.5" />
+        <ButtonLink href="/hospitals" size="sm" tear className="shrink-0">
+          Find hospitals
         </ButtonLink>
       </StickyNext>
-    </div>
+    </>
   );
 }
 
-/* ---------------- verdict ---------------- */
+/* ---------------- the form ---------------- */
 
-type Fact = {
-  label: string;
-  value: string;
-  sub: string;
-  tone: Tone;
-  citation?: Citation;
-};
-
-function keyFacts(policy: NormalizedPolicy): Fact[] {
-  const re = policy.roomEligibility;
-  return [
-    {
-      label: "Room limit / day",
-      value: re.resolvedDailyCap ? inr(re.resolvedDailyCap) : re.eligibleCategory,
-      sub:
-        re.capMode === "percent_of_sum_insured_per_day"
-          ? `${re.capValue}% of sum insured, per day`
-          : re.capMode === "category_capped"
-            ? "Entitlement is by ward category"
-            : "Flat daily limit",
-      tone: re.resolvedDailyCap ? "ochre" : "sage",
-      citation: re.citation,
-    },
-    {
-      label: "ICU limit / day",
-      value: re.resolvedIcuDailyCap ? inr(re.resolvedIcuDailyCap) : "Included",
-      sub: re.resolvedIcuDailyCap
-        ? "ICU, CCU and HDU beds"
-        : "No separate ICU cap stated",
-      tone: "neutral",
-    },
-    {
-      label: "Co-payment",
-      value: policy.coPay ? `${policy.coPay.percent}%` : "None",
-      sub: policy.coPay ? policy.coPay.appliesTo : "No patient share on admissible claims",
-      tone: policy.coPay ? "ochre" : "sage",
-      citation: policy.coPay?.citation,
-    },
-    {
-      label: "Outside the network",
-      value: policy.reimbursement.outOfNetworkAllowed
-        ? `${policy.reimbursement.payablePercent ?? 100}% back`
-        : "Not payable",
-      sub: policy.reimbursement.claimWindowDays
-        ? `Claim within ${policy.reimbursement.claimWindowDays} days of discharge`
-        : "No reimbursement route",
-      tone: policy.reimbursement.outOfNetworkAllowed ? "ochre" : "clay",
-      citation: policy.reimbursement.citation,
-    },
-  ];
-}
+const KIND_LABEL = {
+  government: "Government scheme",
+  private: "Private retail",
+  employer: "Employer group",
+  topup: "Top-up cover",
+} as const;
 
 function Verdict({ policy, demo }: { policy: NormalizedPolicy; demo: boolean }) {
-  const kindTone: Tone =
-    policy.kind === "government" ? "sage" : policy.kind === "employer" ? "ochre" : "plum";
-  const kindLabel = {
-    government: "Government scheme",
-    private: "Private retail",
-    employer: "Employer group",
-    topup: "Top-up cover",
-  }[policy.kind];
-
-  const pd = policy.roomEligibility.proportionateDeduction;
+  const re = policy.roomEligibility;
+  const pd = re.proportionateDeduction;
+  const cap = re.resolvedDailyCap;
+  const r = policy.reimbursement;
+  const ended = useEnded();
+  // One text node, so it reads and is found as one phrase.
+  const confidence = `${policy.confidence.charAt(0).toUpperCase()}${policy.confidence.slice(1)} confidence`;
 
   return (
-    <section id="verdict" aria-labelledby="policy-title" className="animate-rise card-verdict">
-      <div className="grid gap-8 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:gap-12">
+    <section id="verdict" aria-labelledby="policy-title" className="wrap pt-8 pb-10 lg:pt-12 lg:pb-14">
+      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={kindTone}>{kindLabel}</Pill>
-            {policy.schemes.map((s) => (
-              <Pill key={s} tone="sage">
-                {s}
-              </Pill>
-            ))}
-            <Pill tone={policy.confidence === "high" ? "sage" : "ochre"}>
-              {/* One text node: the pill's flex gap would otherwise add to
-                  the space between two children. */}
-              {`${policy.confidence.charAt(0).toUpperCase()}${policy.confidence.slice(1)} confidence`}
-            </Pill>
-          </div>
-          <div className="label mt-5 !text-plum-400">{policy.insurer}</div>
-          <h1 id="policy-title" className="mt-1.5 font-display text-3xl text-ink sm:text-4xl">
-            {policy.planName}
+          <h1 id="policy-title" className="max-w-[20ch] text-[clamp(34px,4.3vw,58px)] leading-[0.98]">
+            {/* Keeps a dash in the name off the start of a line. */}
+            {policy.planName.replace(/ ([–—-]) /g, "\u00a0$1 ")}
           </h1>
-          <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted">
-            {policy.policyHolder && (
-              <div className="flex gap-1.5">
-                <dt className="text-ink-subtle">Holder</dt>
-                <dd>{policy.policyHolder}</dd>
-              </div>
-            )}
-            {policy.policyNumber && (
-              <div className="tnum flex gap-1.5">
-                <dt className="text-ink-subtle">No.</dt>
-                <dd>{policy.policyNumber}</dd>
-              </div>
-            )}
-            {policy.validTo && (
-              <div className="flex gap-1.5">
-                <dt className="text-ink-subtle">Valid to</dt>
-                <dd>{formatDate(policy.validTo)}</dd>
-              </div>
-            )}
-          </dl>
-
-          {/* The one sentence that matters most at the admission desk. */}
-          <p
-            className={`mt-5 flex max-w-2xl items-start gap-3 rounded-2xl border p-3.5 text-base ${
-              pd
-                ? "border-clay-300/60 bg-clay-50 text-clay-600"
-                : "border-sage-300/60 bg-sage-50 text-sage-700"
-            }`}
-          >
-            <Dot tone={pd ? "clay" : "sage"} className="mt-2" />
-            <span>
-              <strong className="font-semibold">
-                {pd ? "Watch the room rate." : "A better room won’t shrink the rest."}
-              </strong>{" "}
-              {pd
-                ? "Taking a room above your limit reduces what the policy pays on every other charge, not just the room."
-                : "Proportionate deduction is waived: above the room limit you pay only the room difference."}
-            </span>
-          </p>
+          <p className="mt-3 text-lg font-semibold text-ink-2">{policy.insurer}</p>
         </div>
-
-        <div className="border-t border-line pt-6 lg:w-[290px] lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-          <HeroFigure
-            label="Sum insured"
-            value={<CountUp value={policy.sumInsured.amount} format={(n) => inr(n)} />}
-            caption={policy.sumInsured.basis}
-          >
-            <CitationChip citation={policy.sumInsured.citation} />
-          </HeroFigure>
-        </div>
+        {/* A page has one headline stamp, and Expired outranks this one. */}
+        {ended ? (
+          <Tag tone={policy.confidence === "high" ? "neutral" : "watch"}>{confidence}</Tag>
+        ) : (
+          <Stamp double tone={policy.confidence === "high" ? "good" : "watch"} tilt={-5} className="mb-1 text-lg">
+            {confidence}
+          </Stamp>
+        )}
       </div>
 
-      <dl className="grid grid-cols-1 border-t border-line bg-surface/60 sm:grid-cols-2 lg:grid-cols-4">
-        {keyFacts(policy).map((f, i) => (
-          <div
-            key={f.label}
-            className={`flex flex-col p-5 sm:p-6 ${i > 0 ? "border-t border-line sm:border-t-0" : ""} ${
-              i % 2 === 1 ? "sm:border-l" : ""
-            } ${i >= 2 ? "sm:border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""} border-line`}
-          >
-            <dt className="label flex items-center gap-2">
-              <Dot tone={f.tone} /> {f.label}
-            </dt>
-            <dd className="figure mt-2.5 text-2xl leading-none text-ink">{f.value}</dd>
-            <dd className="mt-2 text-sm text-ink-muted">{f.sub}</dd>
-            {f.citation && (
-              <dd className="mt-auto pt-3">
-                <CitationChip citation={f.citation} />
-              </dd>
-            )}
-          </div>
-        ))}
+      <ExpiredNotice className="mt-8">
+        This page explains the policy as if it were still running.
+      </ExpiredNotice>
+
+      <dl className="ruled mt-8 grid-cols-2 lg:grid-cols-4">
+        <Box label="Holder">{policy.policyHolder}</Box>
+        <Box label="Policy number">
+          {/* On a narrow phone it breaks after a slash, never inside a number. */}
+          {policy.policyNumber &&
+            policy.policyNumber.split(/(?<=[/-])/).map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 && <wbr />}
+                {part}
+              </Fragment>
+            ))}
+        </Box>
+        <Box label="Valid to">
+          {policy.validTo && (
+            <>
+              {formatDate(policy.validTo)}
+              {ended && (
+                <span className={`block text-sm ${ended.proof ? "text-stop" : "text-watch"}`}>
+                  {ended.proof ? "Expired" : "Check this date"}
+                </span>
+              )}
+            </>
+          )}
+        </Box>
+        <Box label="Kind of cover">
+          {KIND_LABEL[policy.kind]}
+          {policy.schemes.length > 0 && (
+            <span className="block text-sm font-medium text-ink-2">{policy.schemes.join(", ")}</span>
+          )}
+        </Box>
+
+        <div className="@container col-span-2 flex flex-col p-5 sm:p-7">
+          <dt className="label">Sum insured</dt>
+          <dd className="figure mt-3 text-[min(16.4cqi,104px)] leading-[0.86] font-[800] tracking-[-0.035em] [font-stretch:125%]">
+            {inr(policy.sumInsured.amount)}
+          </dd>
+          <dd className="mt-4 max-w-[46ch] text-base text-ink-2">{policy.sumInsured.basis}</dd>
+          <dd className="mt-auto pt-4">
+            <CitationChip citation={policy.sumInsured.citation} />
+          </dd>
+        </div>
+
+        {/* The one sentence that matters most at the admission desk. */}
+        <div data-sheet="yellow" className="col-span-2 flex flex-col gap-y-4 p-5 sm:p-7">
+          <dt className={`text-[clamp(31px,3.9vw,50px)] leading-[0.98] font-[780] tracking-[-0.025em] ${pd ? "text-stop" : "text-good"}`}>
+            {pd ? "Watch the room rate." : "A better room won’t shrink the rest."}
+          </dt>
+          <dd className="max-w-[46ch] text-lg">
+            {pd
+              ? "Taking a room above your limit reduces what the policy pays on every other charge, not just the room."
+              : "Proportionate deduction is waived: above the room limit you pay only the room difference."}
+          </dd>
+          {cap != null && (
+            <dd className="mt-auto border-t border-rule-2 pt-4 text-base font-bold">
+              {pd
+                ? `At ${inr(cap * 2)} a day, it pays half.`
+                : `At ${inr(cap * 2)} a day, ${inr(cap)} a day is yours to pay.`}
+            </dd>
+          )}
+        </div>
+
+        <Limit
+          label="Room limit / day"
+          value={re.resolvedDailyCap ? inr(re.resolvedDailyCap) : re.eligibleCategory}
+          sub={
+            re.capMode === "percent_of_sum_insured_per_day"
+              ? `${re.capValue}% of sum insured, per day`
+              : re.capMode === "category_capped"
+                ? "Entitlement is by ward category"
+                : "Flat daily limit"
+          }
+          citation={re.citation}
+          ringed
+        />
+        <Limit
+          label="ICU limit / day"
+          value={re.resolvedIcuDailyCap ? inr(re.resolvedIcuDailyCap) : "Included"}
+          sub={re.resolvedIcuDailyCap ? "ICU, CCU and HDU beds" : "No separate ICU cap stated"}
+        />
+        <Limit
+          label="Co-payment"
+          value={policy.coPay ? `${policy.coPay.percent}%` : "None"}
+          sub={policy.coPay ? policy.coPay.appliesTo : "No patient share on admissible claims"}
+          citation={policy.coPay?.citation}
+        />
+        <Limit
+          label="Outside the network"
+          value={r.outOfNetworkAllowed ? `${r.payablePercent ?? 100}% back` : "Not payable"}
+          sub={
+            r.claimWindowDays
+              ? `Claim within ${r.claimWindowDays} days of discharge`
+              : "No reimbursement route"
+          }
+          citation={r.citation}
+          tone={r.outOfNetworkAllowed ? undefined : "stop"}
+        />
       </dl>
 
       {demo && (
-        <p className="border-t border-line px-5 py-3 text-xs text-ink-subtle sm:px-7">
+        <p className="mt-4 max-w-[92ch] text-sm text-ink-2">
           Demo Mode: this extraction is a stored fixture rather than a live
           model call. Its citations are verified against the source document by
           the same routine used on live output.
@@ -317,42 +318,103 @@ function Verdict({ policy, demo }: { policy: NormalizedPolicy; demo: boolean }) 
   );
 }
 
+/** A box of the form. Left empty by the document, it says so. */
+function Box({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="px-4 py-3 sm:px-5">
+      <dt className="label">{label}</dt>
+      <dd className="mt-0.5 text-base leading-snug font-bold break-words">
+        {children || <span className="font-medium text-ink-2">Not stated</span>}
+      </dd>
+    </div>
+  );
+}
+
+function Limit({
+  label,
+  value,
+  sub,
+  citation,
+  tone,
+  ringed = false,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  citation?: Citation;
+  tone?: Tone;
+  /** Circled in ballpoint: the number to carry in your head. */
+  ringed?: boolean;
+}) {
+  return (
+    <div className="flex flex-col p-4 sm:p-5">
+      <dt className="label">{label}</dt>
+      <dd className="mt-3">
+        <span
+          data-on={ringed}
+          className={`figure relative inline-block text-[clamp(25px,2.7vw,36px)] leading-none font-[780] ${
+            tone === "stop" ? "text-stop" : ""
+          }`}
+        >
+          {value}
+          {ringed && <PenRing />}
+        </span>
+      </dd>
+      <dd className="mt-3 text-sm text-ink-2">{sub}</dd>
+      {citation && (
+        <dd className="mt-auto pt-4">
+          <CitationChip citation={citation} />
+        </dd>
+      )}
+    </div>
+  );
+}
+
 /* ---------------- summary ---------------- */
 
-function BriefCard({
+function Brief({
   brief,
   streaming,
   status,
   demo,
+  error,
+  onRetry,
 }: {
   brief: string;
   streaming: boolean;
   status: { label: string; step: number; of: number } | null;
   demo: boolean;
+  error: string | null;
+  onRetry: () => void;
 }) {
   return (
-    <div className="card p-5 sm:p-7">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Eyebrow>
-          <Spark /> In plain language
-        </Eyebrow>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-3xl">In plain language</h2>
         {streaming && <StatusLine status={status} />}
       </div>
-      <StreamingProse text={brief} streaming={streaming} className="max-w-[62ch]" />
-      <p className="mt-6 border-t border-line pt-4 text-xs text-ink-subtle">
+      <StreamingProse
+        text={brief}
+        streaming={streaming}
+        className="mt-6 max-w-[60ch] [&>p:first-child]:text-xl [&>p:first-child]:leading-[1.38] [&>p:first-child]:font-semibold"
+      />
+      {error && !streaming && (
+        <Interrupted message={error} kept="The limits, costs and clauses on this page arrived in full." onRetry={onRetry} />
+      )}
+      <p className="mt-7 max-w-[68ch] text-sm text-ink-2">
         Written by {demo ? "a stored fixture" : "Claude"} from the clauses in
         your document. It is a reading of your document, not a decision on your
-        claim — confirm anything that affects money with your insurer or TPA.
+        claim. Confirm anything that affects money with your insurer or TPA.
       </p>
     </div>
   );
 }
 
-const POINT_META = {
-  good: { tone: "sage", label: "Works for you" },
-  watch: { tone: "ochre", label: "Watch this" },
-  limit: { tone: "clay", label: "Hard limit" },
-} as const;
+const POINT_META: Record<"good" | "watch" | "limit", { tone: Tone; label: string }> = {
+  good: { tone: "good", label: "Works for you" },
+  watch: { tone: "watch", label: "Watch this" },
+  limit: { tone: "stop", label: "Hard limit" },
+};
 
 function SummaryPoints({
   points,
@@ -363,25 +425,26 @@ function SummaryPoints({
 }) {
   if (loading) {
     return (
-      <div className="space-y-3">
-        {[0, 1, 2, 3].map((i) => (
-          <SkeletonCard key={i} />
+      <div className="space-y-9 border-t-[1.5px] border-ink pt-5">
+        {[0, 1, 2].map((i) => (
+          <UnfilledLines key={i} lines={3} />
         ))}
       </div>
     );
   }
+  if (!points.length) return null;
 
   return (
-    <ul className="stagger space-y-3">
+    <ul className="border-t-[1.5px] border-ink">
       {points.map((p, i) => {
         const m = POINT_META[p.tone];
         return (
-          <li key={i} style={{ ["--i" as string]: i }} className="card p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="font-display text-lg text-ink">{p.heading}</h3>
-              <Pill tone={m.tone}>{m.label}</Pill>
+          <li key={i} className="border-b border-rule-2 py-5">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <h3 className="min-w-0 flex-1 basis-[14ch] text-xl">{p.heading}</h3>
+              <Tag tone={m.tone}>{m.label}</Tag>
             </div>
-            <p className="mt-1.5 text-sm text-ink-muted">{p.body}</p>
+            <p className="mt-2 text-base text-ink-2">{p.body}</p>
           </li>
         );
       })}
@@ -389,128 +452,168 @@ function SummaryPoints({
   );
 }
 
-/* ---------------- sections ---------------- */
+/* ---------------- yellow: what it costs ---------------- */
+
+const SECTION = "wrap grid gap-x-16 gap-y-8 lg:grid-cols-[5fr_7fr] [&>*]:min-w-0";
 
 function RoomSection({ policy }: { policy: NormalizedPolicy }) {
   const re = policy.roomEligibility;
+  const cap = re.resolvedDailyCap;
   const pd = re.proportionateDeduction;
+
   return (
-    <section id="room" tabIndex={-1} className="mt-16 focus:outline-none">
-      <SectionHeading
-        eyebrow="The decision at the desk"
-        title="Room eligibility"
-        caption="What you are entitled to occupy, and what happens if you take something better."
-      />
-      <div className="grid gap-4 md:grid-cols-[1fr_1.15fr]">
-        <div className="card p-5 sm:p-6">
-          <div className="label">Your entitlement</div>
-          <div className="mt-2 font-display text-2xl text-ink">{re.eligibleCategory}</div>
-          {re.resolvedDailyCap != null && (
-            <div className="figure mt-1 text-base font-normal text-ink-muted">
-              up to {inr(re.resolvedDailyCap)} a day
-            </div>
-          )}
-          <p className="mt-3.5 text-base text-ink-muted">{re.notes}</p>
-          <div className="mt-4">
+    <section id="room" tabIndex={-1} className="focus:outline-none">
+      <div className={`${SECTION} pt-16 pb-14 lg:gap-y-12 lg:pt-24 lg:pb-20`}>
+        <div>
+          {/* Breaks between phrases, never inside one. */}
+          <h2 className="text-4xl [&>span]:inline-block">
+            <span>Your room:</span>{" "}
+            <span>
+              {re.eligibleCategory}
+              {cap != null && ","}
+            </span>{" "}
+            {cap != null && <span>up to {inr(cap)} a day</span>}
+          </h2>
+          <p className="mt-6 max-w-[48ch] text-lg text-ink-2">{re.notes}</p>
+          <div className="mt-5">
             <CitationChip citation={re.citation} />
           </div>
         </div>
 
-        <div
-          className={`rounded-[var(--radius-card)] border p-5 sm:p-6 ${
-            pd ? "border-clay-300/60 bg-clay-50" : "border-sage-300/60 bg-sage-50"
-          }`}
-        >
-          <div className="label flex items-center gap-2">
-            <Dot tone={pd ? "clay" : "sage"} /> Proportionate deduction
-          </div>
-          <div className={`mt-2 font-display text-2xl ${pd ? "text-clay-600" : "text-sage-700"}`}>
-            {pd ? "Applies to this policy" : "Waived under this policy"}
-          </div>
-          <p className="mt-3 text-base text-ink-muted">
-            {pd ? (
-              <>
-                If you take a room above the limit, the policy pays a reduced
-                share of <em>every</em> associated charge — surgeon, theatre,
-                nursing, consultant visits — in the same ratio, not just the
-                room. On a bill of a few lakh this is usually much larger than
-                the room difference itself.
-              </>
-            ) : (
-              <>
-                If you take a room above the limit you pay the room difference
-                and nothing else is scaled down. Surgeon, theatre and nursing
-                charges are assessed on their own terms. This is unusually
-                favourable, and worth knowing before you decline a better room.
-              </>
-            )}
+        <div>
+          <h3 className="text-2xl">
+            {pd ? "Go over it, and every other charge is cut too" : "Go over it, and nothing else is cut"}
+          </h3>
+          <p className="mt-3 max-w-[62ch] text-base text-ink-2">
+            {pd
+              ? "Proportionate deduction applies to this policy. In a dearer room it pays a reduced share of every associated charge (surgeon, theatre, nursing, consultant visits) in the same ratio."
+              : "Proportionate deduction is waived under this policy. In a dearer room you pay the room difference, and surgeon, theatre and nursing charges are assessed on their own terms."}
           </p>
+          {cap != null && <RoomDial cap={cap} shrinks={pd} />}
         </div>
       </div>
     </section>
   );
 }
 
+/** Try a room rate against this policy's own limit. */
+function RoomDial({ cap, shrinks }: { cap: number; shrinks: boolean }) {
+  const [rate, setRate] = useState(() => Math.round((cap * 2) / 100) * 100);
+  const max = Math.max(20000, Math.ceil((cap * 4) / 1000) * 1000);
+  const over = rate > cap;
+  const pays = over && shrinks ? Math.round((cap / rate) * 100) : 100;
+  const you = 100 - pays;
+
+  return (
+    <div className="mt-9">
+      <RoomRange
+        label="Try a room rate, per day"
+        value={rate}
+        onChange={setRate}
+        cap={cap}
+        min={1000}
+        max={max}
+        outcome={
+          shrinks
+            ? `The policy pays ₹${pays} of every ₹100, you pay ₹${you}`
+            : over
+              ? `You pay the difference, ${inr(rate - cap)} a day`
+              : "Nothing extra to pay for the room"
+        }
+      />
+
+      {shrinks ? (
+        <div className="mt-7">
+          <div className="flex items-end justify-between gap-6">
+            <p>
+              <span className="block text-base font-bold">Policy pays</span>
+              <span className="figure block text-3xl">₹{pays}</span>
+            </p>
+            <p className="text-right">
+              <span className="block text-base font-bold">You pay</span>
+              <span className="figure block text-[clamp(44px,6vw,76px)] leading-[0.88]" style={weigh(you / 60)}>
+                ₹{you}
+              </span>
+            </p>
+          </div>
+          <div data-sheet="white" className="relative mt-3 h-11 overflow-hidden border-[1.5px] border-ink" aria-hidden="true">
+            <div className="absolute inset-0 origin-left bg-viz-good" style={{ transform: `scaleX(${pays / 100})` }} />
+            <div
+              className="absolute inset-0 origin-right bg-viz-bad"
+              style={{
+                clipPath: `inset(0 0 0 calc(${pays}% + 2px))`,
+                backgroundImage:
+                  "repeating-linear-gradient(115deg, rgb(255 255 255 / .3) 0 3px, transparent 3px 8px)",
+              }}
+            />
+          </div>
+          <p className="mt-3 max-w-[60ch] text-base text-ink-2">
+            of every ₹100 billed for the room, surgeon, theatre, nursing and
+            consultant visits. Co-pay and items never covered come on top.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-7">
+          <CapMeter rate={rate} cap={cap} label="Room against your limit" />
+          <p className="mt-4 max-w-[60ch] text-base text-ink-2">
+            {over ? (
+              <>
+                You pay the difference, <strong className="text-ink">{inr(rate - cap)} a day</strong>. The
+                rest of the bill is worked out as if you had stayed inside the limit.
+              </>
+            ) : (
+              "Inside the limit there is no room difference to pay."
+            )}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CostSection({ policy }: { policy: NormalizedPolicy }) {
-  const items: {
-    label: string;
-    value: string;
-    detail: string;
-    tone: Tone;
-    citation: Citation | null;
-  }[] = [
+  const items = [
     {
       label: "Deductible",
       value: policy.deductible ? inr(policy.deductible.amount) : "None",
       detail: policy.deductible
         ? policy.deductible.appliesTo
         : "Nothing comes off before the policy starts paying.",
-      tone: policy.deductible ? "ochre" : "sage",
       citation: policy.deductible?.citation ?? null,
     },
     {
-      label: "Pre-authorisation",
-      value: policy.preAuthorization.plannedNoticeHours
-        ? `${policy.preAuthorization.plannedNoticeHours}h notice`
-        : policy.preAuthorization.required
-          ? "Required"
-          : "Not required",
-      detail: policy.preAuthorization.notes,
-      tone: "neutral",
-      citation: policy.preAuthorization.citation,
-    },
-    {
-      label: "Before & after the stay",
-      value: `${policy.preHospitalizationDays ?? 0} / ${policy.postHospitalizationDays ?? 0} days`,
-      detail:
-        "Costs in the days before admission and after discharge that form part of the same claim.",
-      tone: "neutral",
-      citation: null,
+      label: "Co-payment",
+      value: policy.coPay ? `${policy.coPay.percent}%` : "None",
+      detail: policy.coPay
+        ? policy.coPay.appliesTo
+        : "The policy takes no fixed share off an admissible claim.",
+      citation: policy.coPay?.citation ?? null,
     },
   ];
 
   return (
-    <section id="costs" tabIndex={-1} className="mt-16 focus:outline-none">
-      <SectionHeading
-        eyebrow="Money"
-        title="What you will bear yourself"
-        caption="Deductions and conditions applied before the policy pays anything."
-      />
-      <div className="grid gap-4 sm:grid-cols-3">
-        {items.map((it) => (
-          <div key={it.label} className="card flex flex-col p-5">
-            <div className="label flex items-center gap-2">
-              <Dot tone={it.tone} /> {it.label}
+    <section id="costs" tabIndex={-1} className="focus:outline-none">
+      <div className={`${SECTION} py-14 lg:py-16`}>
+        <div>
+          <h2 className="text-3xl">What you will bear yourself</h2>
+          <p className="mt-3 max-w-[44ch] text-base text-ink-2">
+            Taken off before the policy pays anything.
+          </p>
+        </div>
+        <dl className="border-t-[1.5px] border-ink">
+          {items.map((it) => (
+            <div key={it.label} className="border-b border-rule-2 py-5">
+              <dt className="flex items-baseline justify-between gap-6">
+                <span className="text-xl font-extrabold tracking-[-0.012em]">{it.label}</span>
+                <span className="figure text-2xl">{it.value}</span>
+              </dt>
+              <dd className="mt-1.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5">
+                <span className="max-w-[48ch] text-base text-ink-2">{it.detail}</span>
+                {it.citation && <CitationChip citation={it.citation} />}
+              </dd>
             </div>
-            <div className="figure mt-2.5 text-2xl leading-none text-ink">{it.value}</div>
-            <p className="mt-2.5 text-sm text-ink-muted">{it.detail}</p>
-            {it.citation && (
-              <div className="mt-auto pt-3">
-                <CitationChip citation={it.citation} />
-              </div>
-            )}
-          </div>
-        ))}
+          ))}
+        </dl>
       </div>
     </section>
   );
@@ -519,53 +622,143 @@ function CostSection({ policy }: { policy: NormalizedPolicy }) {
 function SubLimitSection({ policy }: { policy: NormalizedPolicy }) {
   if (!policy.subLimits.length) return null;
   return (
-    <section id="sublimits" tabIndex={-1} className="mt-16 focus:outline-none">
-      <SectionHeading
-        eyebrow="Caps inside the cap"
-        title="Sub-limits"
-        caption="Benefits with their own ceiling. These bite even when the sum insured is untouched."
-      />
-      <ul className="card divide-y divide-line overflow-hidden">
-        {policy.subLimits.map((s, i) => (
-          <li
-            key={i}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 transition-colors hover:bg-canvas"
-          >
-            <div className="min-w-0 flex-1 text-base font-medium text-ink">{s.item}</div>
-            <div className="figure text-base text-ochre-700">{s.limit}</div>
-            <CitationChip citation={s.citation} />
-          </li>
-        ))}
-      </ul>
+    <section id="sublimits" tabIndex={-1} className="focus:outline-none">
+      <div className={`${SECTION} pt-14 pb-20 lg:pt-16 lg:pb-28`}>
+        <div>
+          <h2 className="text-3xl">Sub-limits</h2>
+          <p className="mt-3 max-w-[44ch] text-base text-ink-2">
+            Benefits with their own ceiling. These bite even when the sum
+            insured is untouched.
+          </p>
+        </div>
+        <ul className="border-t-[1.5px] border-ink">
+          {policy.subLimits.map((s, i) => (
+            <li
+              key={i}
+              className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-0.5 border-b border-rule-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            >
+              <span className="text-lg leading-snug font-bold">{s.item}</span>
+              <span className="tnum row-start-2 text-base md:row-start-1 md:col-start-2">{s.limit}</span>
+              <span className="row-span-2 md:row-span-1 md:col-start-3">
+                <CitationChip citation={s.citation} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
 
+/* ---------------- green: what to do, and by when ---------------- */
+
+function DeadlineSection({ policy }: { policy: NormalizedPolicy }) {
+  const pa = policy.preAuthorization;
+  const r = policy.reimbursement;
+
+  const clocks: {
+    title: string;
+    stamps: { count: string; unit: string }[];
+    refused?: string;
+    text: string;
+    citation?: Citation;
+  }[] = [
+    ...(policy.preHospitalizationDays
+      ? [
+          {
+            title: "Before you go in",
+            stamps: [{ count: String(policy.preHospitalizationDays), unit: "days before" }],
+            text: `Costs from the ${policy.preHospitalizationDays} days before admission can form part of the same claim.`,
+          },
+        ]
+      : []),
+    {
+      title: "Getting approval",
+      stamps: [
+        ...(pa.plannedNoticeHours ? [{ count: String(pa.plannedNoticeHours), unit: "hours, planned" }] : []),
+        ...(pa.emergencyNoticeHours
+          ? [{ count: String(pa.emergencyNoticeHours), unit: "hours, emergency" }]
+          : []),
+      ],
+      text: pa.notes,
+      citation: pa.citation,
+    },
+    {
+      title: "Claiming it back",
+      stamps: r.claimWindowDays ? [{ count: String(r.claimWindowDays), unit: "days to claim" }] : [],
+      refused: r.outOfNetworkAllowed ? undefined : "Not payable",
+      text: r.notes,
+      citation: r.citation,
+    },
+    ...(policy.postHospitalizationDays
+      ? [
+          {
+            title: "After you’re home",
+            stamps: [{ count: String(policy.postHospitalizationDays), unit: "days after" }],
+            text: `Costs from the ${policy.postHospitalizationDays} days after discharge can form part of the same claim.`,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <section id="deadlines" tabIndex={-1} data-sheet="green" className="torn-top focus:outline-none">
+      <div className="wrap py-16 lg:py-24">
+        <h2 className="text-4xl">What to do, and by when</h2>
+        <ol className="coupons mt-10" style={{ ["--n" as string]: clocks.length }}>
+          {clocks.map((c) => (
+            <li key={c.title} className="coupon flex flex-col">
+              <h3 className="text-2xl">{c.title}</h3>
+              <div className="mt-6 flex flex-wrap items-start gap-x-5 gap-y-4">
+                {c.stamps.map((s, i) => (
+                  <DateStamp key={s.unit} count={s.count} unit={s.unit} tilt={i % 2 ? 4 : -5} />
+                ))}
+                {c.refused && (
+                  <Stamp double tone="stop" className="text-xl">
+                    {c.refused}
+                  </Stamp>
+                )}
+              </div>
+              <p className="mt-6 text-base">{c.text}</p>
+              {c.citation && (
+                <div className="mt-auto pt-5">
+                  <CitationChip citation={c.citation} />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/* ---------------- pink again: what is left out ---------------- */
+
+/** "36" months of waiting is easier to grasp as 3 years. */
+function waitCount(months: number) {
+  if (months < 12) return { count: String(months), unit: months === 1 ? "month" : "months" };
+  const years = Math.round(months / 12);
+  return { count: String(years), unit: years === 1 ? "year" : "years" };
+}
+
 function ExclusionSection({ policy }: { policy: NormalizedPolicy }) {
   const waits = policy.exclusions.filter((e) => e.kind === "waiting_period");
-  const perms = policy.exclusions.filter((e) => e.kind === "permanent");
+  const never = policy.exclusions.filter((e) => e.kind === "permanent");
   if (!policy.exclusions.length) return null;
 
   return (
-    <section id="exclusions" tabIndex={-1} className="mt-16 focus:outline-none">
-      <SectionHeading
-        eyebrow="Not covered"
-        title="Exclusions and waiting periods"
-        caption="A waiting period lapses with time. A permanent exclusion does not."
-      />
-      <div className="grid gap-4 md:grid-cols-2">
-        <ExclusionColumn
-          title="Waiting periods"
-          caption="Covered eventually — but not yet."
-          tone="ochre"
-          items={waits}
-        />
-        <ExclusionColumn
-          title="Permanent exclusions"
-          caption="Never payable under this policy."
-          tone="clay"
-          items={perms}
-        />
+    <section id="exclusions" tabIndex={-1} className="focus:outline-none">
+      <div className="wrap pt-16 pb-14 lg:pt-24 lg:pb-16">
+        <h2 className="text-4xl">Exclusions and waiting periods</h2>
+        <div className={`mt-10 grid gap-x-16 gap-y-12 ${waits.length && never.length ? "lg:grid-cols-2" : ""}`}>
+          {waits.length > 0 && (
+            <ExclusionColumn title="Waiting periods" caption="Covered eventually, but not yet." items={waits} />
+          )}
+          {never.length > 0 && (
+            <ExclusionColumn title="Permanent exclusions" caption="Never payable under this policy." items={never} />
+          )}
+        </div>
       </div>
     </section>
   );
@@ -574,39 +767,33 @@ function ExclusionSection({ policy }: { policy: NormalizedPolicy }) {
 function ExclusionColumn({
   title,
   caption,
-  tone,
   items,
 }: {
   title: string;
   caption: string;
-  tone: "ochre" | "clay";
   items: Exclusion[];
 }) {
-  if (!items.length) return null;
   return (
-    <div className="card overflow-hidden">
-      <div className="flex items-start gap-3 border-b border-line px-5 pt-5 pb-4">
-        <Dot tone={tone} className="mt-2.5" />
-        <div>
-          <h3 className="font-display text-xl text-ink">{title}</h3>
-          <p className="mt-0.5 text-sm text-ink-subtle">{caption}</p>
-        </div>
-      </div>
-      <ul className="divide-y divide-line">
+    <div className="min-w-0">
+      <h3 className="text-2xl">{title}</h3>
+      <p className="mt-1 text-base text-ink-2">{caption}</p>
+      <ul className="mt-5 border-t-[1.5px] border-ink">
         {items.map((e, i) => (
-          <li key={i} className="px-5 py-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="text-base font-medium text-ink">{e.item}</div>
-              {e.waitingMonths != null && (
-                <Pill tone={tone}>
-                  {e.waitingMonths >= 12
-                    ? `${Math.round(e.waitingMonths / 12)} yr wait`
-                    : `${e.waitingMonths} mo wait`}
-                </Pill>
-              )}
-            </div>
-            <p className="mt-1 text-sm text-ink-muted">{e.detail}</p>
-            <div className="mt-2.5">
+          <li key={i} className="flex items-start gap-5 border-b border-rule-2 py-5 sm:gap-7">
+            {e.kind === "waiting_period" ? (
+              <span className="flex w-[84px] shrink-0 justify-center pt-1">
+                {e.waitingMonths != null ? (
+                  <DateStamp {...waitCount(e.waitingMonths)} tone="watch" tilt={i % 2 ? 4 : -5} />
+                ) : (
+                  <Stamp tone="watch">Wait</Stamp>
+                )}
+              </span>
+            ) : (
+              <PenCross className="mt-0.5 size-8 shrink-0 text-stop" />
+            )}
+            <div className="min-w-0">
+              <h4 className="text-lg leading-snug font-bold">{e.item}</h4>
+              <p className="mt-1 mb-3 text-base text-ink-2">{e.detail}</p>
               <CitationChip citation={e.citation} />
             </div>
           </li>
@@ -619,60 +806,58 @@ function ExclusionColumn({
 function NetworkSection({ policy }: { policy: NormalizedPolicy }) {
   if (!policy.networkHospitals.length) return null;
   return (
-    <section id="network" tabIndex={-1} className="mt-16 focus:outline-none">
-      <SectionHeading
-        eyebrow="Where cashless works"
-        title="Network hospitals named in the document"
-        caption="Empanelment changes without notice — treat this as a starting point and confirm before admission."
-        right={
-          <ButtonLink href="/hospitals" variant="secondary" size="sm" className="hidden sm:inline-flex">
-            Compare all hospitals
-          </ButtonLink>
-        }
-      />
-      <ul className="flex flex-wrap gap-2">
-        {policy.networkHospitals.map((h, i) => (
-          <li
-            key={i}
-            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm text-ink"
-          >
-            <Dot tone={h.cashless ? "sage" : "ochre"} />
-            {h.name}
-            <span className="text-ink-subtle">{h.city}</span>
-            <span className="sr-only">{h.cashless ? "(cashless)" : "(reimbursement)"}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 flex items-center gap-4 text-xs text-ink-subtle">
-        <span className="inline-flex items-center gap-1.5"><Dot tone="sage" /> Cashless</span>
-        <span className="inline-flex items-center gap-1.5"><Dot tone="ochre" /> Reimbursement</span>
-      </p>
+    <section id="network" tabIndex={-1} className="focus:outline-none">
+      <div className="wrap pt-14 pb-20 lg:pt-16 lg:pb-28">
+        <h2 className="max-w-[20ch] text-3xl">Network hospitals named in the document</h2>
+        <p className="mt-3 max-w-[62ch] text-base text-ink-2">
+          Empanelment changes without notice. Treat this as a starting point
+          and confirm before admission.
+        </p>
+        <ul className="mt-8 grid border-t-[1.5px] border-ink md:grid-cols-2 md:gap-x-16">
+          {policy.networkHospitals.map((h, i) => (
+            <li key={i} className="flex items-center gap-4 border-b border-rule-2 py-3.5">
+              <TickBox on={h.cashless} />
+              <span className="min-w-0 flex-1 text-base leading-snug font-bold">
+                {h.name} <span className="font-medium text-ink-2">{h.city}</span>
+              </span>
+              <span className={`shrink-0 text-sm font-semibold ${h.cashless ? "text-good" : "text-watch"}`}>
+                {h.cashless ? "Cashless" : "Reimbursement"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
 
+/* ---------------- white: what was never written ---------------- */
+
 function GapSection({ policy }: { policy: NormalizedPolicy }) {
-  if (!policy.gaps.length) return null;
+  const n = policy.gaps.length;
+  if (!n) return null;
   return (
-    <section id="gaps" tabIndex={-1} className="mt-16 focus:outline-none">
-      <div className="rounded-[var(--radius-card)] border border-dashed border-line-strong bg-surface/70 p-5 sm:p-6">
-        <h2 className="font-display text-xl text-ink">What this document doesn’t say</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          {policy.gaps.length} question{policy.gaps.length === 1 ? "" : "s"} the
-          document leaves open. Nothing has been guessed to fill them.
-        </p>
-        <div className="mt-3">
-          <Expander label="Show what to ask your insurer" openLabel="Hide">
-            <ul className="mt-3 space-y-2">
-              {policy.gaps.map((g, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-base text-ink-muted">
-                  <span className="mt-[9px] size-1.5 shrink-0 rounded-full bg-line-strong" />
-                  {g}
-                </li>
-              ))}
-            </ul>
-          </Expander>
+    <section id="gaps" tabIndex={-1} data-sheet="white" className="torn-top focus:outline-none">
+      <div className={`${SECTION} py-16 lg:py-24`}>
+        <div>
+          <h2 className="text-4xl">What this document doesn’t say</h2>
+          <p className="mt-5 max-w-[44ch] text-lg text-ink-2">
+            {n} question{n === 1 ? "" : "s"} the document leaves open. Nothing
+            has been guessed to fill them. Ask your insurer or TPA.
+          </p>
+          <Stamp double tone="stop" tilt={-6} className="mt-8 ml-1 text-2xl">
+            Not stated
+          </Stamp>
         </div>
+        <ol className="border-t-[1.5px] border-ink">
+          {policy.gaps.map((g, i) => (
+            <li key={i} className="border-b border-rule-2 pt-5 pb-6">
+              <p className="text-lg leading-snug font-semibold">{g}</p>
+              {/* Room for the answer, once someone has given it. */}
+              <span className="mt-9 block border-b-2 border-dotted border-rule-2" aria-hidden="true" />
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
@@ -680,28 +865,24 @@ function GapSection({ policy }: { policy: NormalizedPolicy }) {
 
 function NextStep() {
   return (
-    <div
-      id="next-step"
-      className="card-verdict mt-16 flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8"
-    >
-      <div>
-        <Eyebrow>Step two</Eyebrow>
-        <h2 className="mt-2 font-display text-2xl text-ink sm:text-3xl">
-          Now find a hospital this cover actually fits
-        </h2>
-        <p className="mt-2 max-w-xl text-base text-ink-muted">
-          We cross-reference these terms against room rates and empanelment,
-          and show what each option leaves you paying.
-        </p>
+    <section id="next-step" data-sheet="yellow" className="torn-top">
+      <div className="wrap flex flex-col gap-x-16 gap-y-8 py-16 lg:flex-row lg:items-end lg:justify-between lg:py-24">
+        <div>
+          <h2 className="max-w-[17ch] text-4xl">Now find a hospital this cover actually fits</h2>
+          <p className="mt-5 max-w-[56ch] text-lg text-ink-2">
+            We cross-reference these terms against room rates and empanelment,
+            and show what each option leaves you paying.
+          </p>
+        </div>
+        <ButtonLink href="/hospitals" size="lg" tear className="shrink-0 self-stretch sm:self-start lg:mb-2 lg:self-auto">
+          Find hospitals
+        </ButtonLink>
       </div>
-      <ButtonLink href="/hospitals" size="lg" className="w-full shrink-0 sm:w-auto">
-        Find hospitals <ArrowRight />
-      </ButtonLink>
-    </div>
+    </section>
   );
 }
 
-/* ---------------- loading ---------------- */
+/* ---------------- while it is being read ---------------- */
 
 const PARSE_STEPS = [
   "Reading the document",
@@ -712,73 +893,66 @@ const PARSE_STEPS = [
 
 function ParsingPanel({
   status,
+  text,
 }: {
   status: { label: string; step: number; of: number } | null;
+  text: string;
 }) {
   const current = status?.step ?? 1;
-  const of = status?.of ?? PARSE_STEPS.length;
-  const pct = Math.min(100, Math.max(6, ((current - 0.5) / of) * 100));
+  const lines = useMemo(
+    () => text.split("\n").map((l) => l.trim()).filter((l) => l.length > 3).slice(0, 24),
+    [text],
+  );
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 pt-8 pb-16 sm:px-6 sm:pt-10">
-      <div className="card-verdict mx-auto max-w-xl p-6 sm:p-7" role="status" aria-live="polite">
-        <Eyebrow>
-          <Spark /> Policy Understanding Agent
-        </Eyebrow>
-        <h1 className="mt-3 font-display text-2xl text-ink sm:text-3xl">
-          Reading your policy
-        </h1>
-        <p className="mt-2 text-base text-ink-muted">
+    <div className="wrap grid flex-1 gap-x-16 gap-y-12 py-10 lg:grid-cols-[6fr_6fr] lg:py-16">
+      <div role="status" aria-live="polite" className="min-w-0">
+        <h1 className="text-4xl">Reading your policy</h1>
+        <p className="mt-5 max-w-[46ch] text-lg text-ink-2">
           Extracting the clauses that decide what you pay, then checking every
           quote back against the document itself.
         </p>
-
-        <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-plum-100">
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-
-        <ol className="mt-6 space-y-3.5">
+        <ol className="mt-9 border-t-[1.5px] border-ink">
           {PARSE_STEPS.map((label, i) => {
             const n = i + 1;
             const state = n < current ? "done" : n === current ? "active" : "todo";
             return (
-              <li key={label} className="flex items-center gap-3">
-                <span
-                  className={`grid size-6 shrink-0 place-items-center rounded-full border text-label font-semibold transition-colors ${
-                    state === "done"
-                      ? "border-sage-500 bg-sage-500 text-white dark:text-canvas"
-                      : state === "active"
-                        ? "animate-breathe border-plum-400 bg-plum-100 text-plum-600"
-                        : "border-line text-ink-subtle"
-                  }`}
-                >
-                  {state === "done" ? <Check className="size-3.5" /> : n}
+              <li key={label} className="flex min-h-14 items-center gap-4 border-b border-rule-2">
+                <span className="relative block size-5 shrink-0 border-[1.5px] border-ink" aria-hidden="true">
+                  <PenTick on={state === "done"} className="absolute -top-[9px] -left-px size-[30px] text-pen" />
                 </span>
                 <span
-                  className={`text-base transition-colors ${
-                    state === "todo" ? "text-ink-subtle" : "font-medium text-ink"
+                  className={`flex-1 text-lg leading-snug ${
+                    state === "active" ? "font-extrabold" : state === "done" ? "font-semibold" : "text-ink-2"
                   }`}
                 >
                   {label}
                   {state === "done" && <span className="sr-only"> (done)</span>}
                 </span>
+                {state === "active" && <span className="feeding h-3 w-14" aria-hidden="true" />}
               </li>
             );
           })}
         </ol>
       </div>
 
-      <div className="mx-auto mt-6 grid max-w-xl gap-3 sm:grid-cols-2" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="card space-y-2.5 p-4">
-            <Skeleton className="h-2.5 w-1/3" />
-            <Skeleton className="h-6 w-2/3" />
-            <Skeleton className="h-2.5 w-full" />
-          </div>
-        ))}
+      {/* The first lines of the reader's own document. */}
+      <div
+        data-sheet="white"
+        aria-hidden="true"
+        className="print relative max-h-[420px] overflow-hidden px-6 py-7 text-[15px] leading-[1.7] leaf-top shadow-[var(--drop)] sm:px-9 sm:py-9 lg:max-h-[600px]"
+      >
+        {lines.length ? (
+          lines.map((l, i) => (
+            <p key={i} className="truncate">
+              <span className="reading" style={{ ["--i" as string]: i }}>
+                {l}
+              </span>
+            </p>
+          ))
+        ) : (
+          <UnfilledLines lines={12} />
+        )}
       </div>
     </div>
   );

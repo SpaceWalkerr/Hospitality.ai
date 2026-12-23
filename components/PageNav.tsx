@@ -100,10 +100,11 @@ export function SectionNav({
 
   return (
     <nav
+      data-print="hide"
       aria-label={label}
-      className={`sticky top-[var(--chrome-h)] z-30 ${className} -mx-4 border-b border-line/70 bg-canvas/85 px-4 backdrop-blur-xl sm:-mx-6 sm:px-6`}
+      className={`sticky top-[var(--chrome-h)] z-30 border-y-[1.5px] border-rule-2 bg-paper ${className}`}
     >
-      <ul ref={listRef} className="no-scrollbar fade-x flex gap-1 overflow-x-auto py-2">
+      <ul ref={listRef} className="wrap no-scrollbar relative flex overflow-x-auto [&>li:first-child]:-ml-3 md:max-lg:[&>li:first-child]:-ml-2.5">
         {sections.map((s) => {
           const on = s.id === active;
           return (
@@ -113,13 +114,17 @@ export function SectionNav({
                 data-id={s.id}
                 onClick={(e) => jump(e, s.id)}
                 aria-current={on ? "location" : undefined}
-                className={`inline-flex min-h-9 items-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors ${
-                  on
-                    ? "bg-accent-soft text-accent"
-                    : "text-ink-subtle hover:bg-surface-sunk hover:text-ink"
+                className={`relative inline-flex min-h-12 items-center px-3 text-sm whitespace-nowrap md:max-lg:px-2.5 no-underline transition-colors ${
+                  on ? "font-extrabold text-ink" : "font-medium text-ink-2 hover:text-ink"
                 }`}
               >
-                {s.label}
+                <span className="grid">
+                  <span className="col-start-1 row-start-1">{s.label}</span>
+                  <span className="invisible col-start-1 row-start-1 font-extrabold" aria-hidden="true">
+                    {s.label}
+                  </span>
+                </span>
+                {on && <span className="absolute inset-x-3 bottom-0 h-[4px] bg-ink md:max-lg:inset-x-2.5" aria-hidden="true" />}
               </a>
             </li>
           );
@@ -131,8 +136,8 @@ export function SectionNav({
 
 /**
  * A bar that carries the screen's next step once the reader has scrolled
- * past the top. It hides again when `hideWhen` (usually the in-page CTA at
- * the bottom) is on screen, so the same action is never shown twice.
+ * past the top. It hides again once `hideWhen` (usually the in-page CTA at
+ * the bottom) has been reached, so the same action is never shown twice.
  */
 export function StickyNext({
   showAfter,
@@ -153,7 +158,7 @@ export function StickyNext({
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
         if (e.target === start) setPast(!e.isIntersecting && e.boundingClientRect.top < 0);
-        if (e.target === end) setAtEnd(e.isIntersecting);
+        if (e.target === end) setAtEnd(e.isIntersecting || e.boundingClientRect.top < 0);
       }
     });
     if (start) io.observe(start);
@@ -165,12 +170,15 @@ export function StickyNext({
 
   return (
     <div
-      className={`pointer-events-none fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-30 px-3 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:bottom-5 ${
-        shown ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+      className={`pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-30 px-3 transition-[opacity,transform] duration-[260ms] ease-[var(--ease-out)] md:bottom-6 ${
+        shown ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0"
       }`}
       inert={!shown}
     >
-      <div className="pointer-events-auto mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-full border border-plum-200 bg-surface/95 py-2 pr-2 pl-5 shadow-[var(--shadow-lg)] backdrop-blur-xl">
+      <div
+        data-sheet="white"
+        className="pointer-events-auto mx-auto flex max-w-2xl items-center justify-between gap-4 py-2.5 pr-2.5 pl-5 shadow-[var(--drop)]"
+      >
         {children}
       </div>
     </div>

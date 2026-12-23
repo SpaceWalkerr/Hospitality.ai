@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
-import { startWithHospital, test } from "./helpers";
+import { clockAtEndOfCover, startWithHospital, test } from "./helpers";
 
 /**
  * Automated WCAG 2.2 AA scan of every screen, in both themes.
@@ -60,6 +60,16 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/journey");
       await expect(page.getByRole("list", { name: /^Guidance for/ }).getByRole("article")).toHaveCount(4);
       await scan(page);
+    });
+
+    test("a policy that has run out", async ({ page }) => {
+      await startWithHospital(page);
+      await clockAtEndOfCover(page, "after");
+      for (const path of ["/coverage", "/hospitals", "/journey"]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { name: /^This cover ended/ })).toBeVisible();
+        await scan(page);
+      }
     });
 
     test("citation sheet", async ({ page }) => {

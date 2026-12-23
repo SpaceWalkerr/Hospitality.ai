@@ -39,8 +39,8 @@ const MERIDIAN_CLEAN = {
   policyNumber: "MHI/BLR/2025/0084412",
   kind: "private",
   policyHolder: "Ananya Ravindran",
-  validFrom: "2025-03-14",
-  validTo: "2026-03-13",
+  validFrom: "2026-03-14",
+  validTo: "2027-03-13",
   sumInsured: {
     amount: 500000,
     basis: "Family floater across four members",

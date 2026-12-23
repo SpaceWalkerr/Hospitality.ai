@@ -10,17 +10,20 @@ import {
   useState,
 } from "react";
 import { Sheet } from "./ui/Dialog";
-import { Check, Close, Doc } from "./ui/Icons";
+import { Close } from "./ui/Icons";
+import { Stamp, type Tone } from "./ui/Marks";
 import type { Citation } from "@/lib/types";
+import { reflow } from "@/lib/reflow";
 import { useStore } from "@/lib/store";
 
 /**
  * Citation surface.
  *
- * Every coverage claim in this app is a chip you can press to see the exact
- * lines it came from. The drawer shows the real document, scrolled and
- * highlighted, plus whether the quote was found verbatim — the difference
- * between "the model says clause 1.4 says this" and "clause 1.4 says this".
+ * Every coverage claim in this app carries a slip of the insurer's own white
+ * sheet. Pressing it brings out the original, in the insurer's typeface, with
+ * the lines marked in highlighter and a stamp saying whether the quote was
+ * found word for word: the difference between "the model says clause 1.4 says
+ * this" and "clause 1.4 says this".
  */
 
 type CitationCtx = { open: (c: Citation) => void };
@@ -47,22 +50,25 @@ export function useCitation() {
 
 const VERIFICATION_COPY: Record<
   NonNullable<Citation["verification"]>,
-  { label: string; tone: string; detail: string }
+  { label: string; stamp: string; tone: Tone; detail: string }
 > = {
   exact: {
     label: "Verified in source",
-    tone: "bg-sage-100 text-sage-700 border-sage-300/60",
+    stamp: "True copy",
+    tone: "good",
     detail: "This wording was found verbatim in the document you provided.",
   },
   fuzzy: {
     label: "Close match",
-    tone: "bg-ochre-100 text-ochre-700 border-ochre-300/60",
+    stamp: "Close match",
+    tone: "watch",
     detail:
-      "We located this passage, but the quote differs slightly from the document — read the highlighted lines yourself before relying on it.",
+      "We located this passage, but the quote differs slightly from the document. Read the highlighted lines yourself before relying on it.",
   },
   unverified: {
     label: "Not found in source",
-    tone: "bg-clay-100 text-clay-600 border-clay-300/60",
+    stamp: "Not found",
+    tone: "stop",
     detail:
       "We could not locate this quote in the document. Treat this claim as unreliable and confirm it with your insurer.",
   },
@@ -71,7 +77,7 @@ const VERIFICATION_COPY: Record<
 /**
  * How a clause is named on screen. Numbered clauses read "Clause 4.2";
  * named parts of the document ("Policy Schedule", "Certificate") read as
- * themselves — "Clause Policy Schedule" is not something anyone would say.
+ * themselves: nobody would say "Clause Policy Schedule".
  */
 export function clauseLabel(clause: string): string {
   const c = clause.trim();
@@ -91,7 +97,7 @@ export function CitationChip({
   if (!citation) {
     return (
       <span
-        className={`inline-flex min-h-7 items-center gap-1 rounded-full border border-line bg-surface-sunk px-2.5 text-label font-medium text-ink-subtle ${className}`}
+        className={`inline-flex min-h-8 items-center border-[1.5px] border-dashed border-rule-2 px-2 text-label font-semibold text-ink-2 ${className}`}
       >
         General guidance
       </span>
@@ -99,29 +105,23 @@ export function CitationChip({
   }
 
   const v = citation.verification ?? "unverified";
-  const ring =
-    v === "exact"
-      ? "border-plum-200 bg-plum-50 text-plum-600 hover:border-plum-300 hover:bg-plum-100"
-      : v === "fuzzy"
-        ? "border-ochre-300/60 bg-ochre-50 text-ochre-700 hover:bg-ochre-100"
-        : "border-clay-300/60 bg-clay-50 text-clay-600 hover:bg-clay-100";
 
   return (
     <button
       type="button"
       onClick={() => open(citation)}
       aria-haspopup="dialog"
-      className={`group inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-label leading-none font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] ${ring} ${className}`}
+      className={`-my-1.5 inline-flex items-center gap-2 py-1.5 text-left ${className}`}
     >
-      <Doc className="size-3 shrink-0" />
-      {label ?? clauseLabel(citation.clause)}
-      {v === "exact" ? (
-        <span className="sr-only">, {VERIFICATION_COPY.exact.label}</span>
-      ) : (
-        <>
-          <span className="ml-0.5 inline-block size-[5px] rounded-full bg-current" aria-hidden="true" />
-          <span className="sr-only">, {VERIFICATION_COPY[v].label}</span>
-        </>
+      <span className="slip" data-sheet="white">
+        {label ?? clauseLabel(citation.clause)}
+        {v === "exact" && <span className="sr-only">, {VERIFICATION_COPY.exact.label}</span>}
+      </span>
+      {/* Anything short of word for word says so in the open, not on hover. */}
+      {v !== "exact" && (
+        <span className={`text-label font-bold ${v === "fuzzy" ? "text-watch" : "text-stop"}`}>
+          {VERIFICATION_COPY[v].label}
+        </span>
       )}
     </button>
   );
@@ -136,7 +136,7 @@ function SourceDrawer({
 }) {
   const { session } = useStore();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const markRef = useRef<HTMLDivElement>(null);
+  const markRef = useRef<HTMLElement>(null);
   // Keep the last citation while the sheet animates closed.
   const [shownCitation, setShownCitation] = useState<Citation | null>(citation);
 
@@ -168,7 +168,7 @@ function SourceDrawer({
 
   const c = shownCitation;
   const doc = session.source?.text ?? "";
-  const lines = doc.replace(/\r\n?/g, "\n").split("\n");
+  const paragraphs = useMemo(() => reflow(doc), [doc]);
   const start = c?.resolvedLineStart ?? c?.lineStart ?? 0;
   const end = c?.resolvedLineEnd ?? c?.lineEnd ?? start;
   const v = c?.verification ?? "unverified";
@@ -176,69 +176,76 @@ function SourceDrawer({
 
   return (
     <Sheet open={!!citation} onClose={onClose} label={c ? `Source: ${clauseLabel(c.clause)}` : "Policy source"}>
-      <header className="flex items-start justify-between gap-4 border-b border-line px-5 pt-4 pb-4 sm:pt-5">
+      <header className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-8 sm:pt-7">
         <div className="min-w-0">
-          <div className="label !text-plum-400">Source document</div>
-          <h2 className="mt-1.5 font-display text-2xl leading-tight text-ink">
+          <h2 className="print text-[34px] leading-none tracking-[-0.01em]">
             {c ? clauseLabel(c.clause) : ""}
           </h2>
-          <p className="mt-1 truncate text-sm text-ink-subtle">
-            {session.source?.name ?? "Policy document"} · lines {start}–{end}
+          <p className="mt-2.5 text-sm text-ink-2">
+            {session.source?.name ?? "Policy document"}, lines {start} to {end}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close source"
-          className="-mt-1 -mr-1 flex size-10 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-sunk hover:text-ink"
+          className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center text-ink-2 hover:text-ink"
         >
-          <Close />
+          <Close className="size-5" />
         </button>
       </header>
 
-      <div className="border-b border-line bg-canvas px-5 py-3.5">
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-label font-medium ${meta.tone}`}
-        >
-          {v === "exact" ? (
-            <Check className="size-3" />
-          ) : (
-            <span className="inline-block size-[6px] rounded-full bg-current" aria-hidden="true" />
-          )}
-          {meta.label}
+      <div className="mx-5 mt-5 flex items-center gap-5 border-y-[1.5px] border-rule-2 py-4 sm:mx-8">
+        <div className="min-w-0 flex-1">
+          <p className={`text-base font-bold ${v === "exact" ? "text-good" : v === "fuzzy" ? "text-watch" : "text-stop"}`}>
+            {meta.label}
+          </p>
+          <p className="mt-0.5 text-sm text-ink-2">{meta.detail}</p>
+        </div>
+        <span aria-hidden="true" className="shrink-0 pr-1">
+          <Stamp key={citation ? "in" : "out"} tone={meta.tone} land double tilt={-7} className="text-[17px] [animation-delay:260ms]">
+            {meta.stamp}
+          </Stamp>
         </span>
-        <p className="mt-2 text-sm text-ink-muted">{meta.detail}</p>
       </div>
 
-      <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto px-2 py-3" tabIndex={0} aria-label="Policy text">
-        <div className="font-mono text-xs leading-[1.65]">
-          {lines.map((line, i) => {
-            const n = i + 1;
-            const hit = n >= start && n <= end;
+      <div
+        ref={scrollRef}
+        className="relative min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8"
+        tabIndex={0}
+        role="region"
+        aria-label="Policy text"
+      >
+        <div className="print space-y-3.5 text-[17px] leading-[1.5]">
+          {paragraphs.map((para) => {
+            const first = para.lines[0].n;
             return (
-              <div
-                key={n}
-                ref={hit && n === start ? markRef : undefined}
-                className={`flex gap-3 rounded px-3 py-[1px] ${
-                  hit ? "bg-plum-100 text-ink" : "text-ink-muted"
-                }`}
-              >
+              <div key={first} className="flex gap-3">
                 <span
-                  className={`tnum w-9 shrink-0 text-right select-none ${
-                    hit ? "text-plum-500" : "text-ink-subtle"
-                  }`}
+                  className="tnum w-7 shrink-0 pt-[3px] text-right font-sans text-[12px] text-ink-3 select-none"
                   aria-hidden="true"
                 >
-                  {n}
+                  {first}
                 </span>
-                <span className="whitespace-pre-wrap">{line || " "}</span>
+                <p className={`min-w-0 flex-1 ${para.heading ? "font-bold" : ""}`}>
+                  {para.lines.map(({ n, text }) => {
+                    const hit = n >= start && n <= end;
+                    return hit ? (
+                      <mark key={n} ref={n === start ? markRef : undefined} className="marker">
+                        {text.trim()}{" "}
+                      </mark>
+                    ) : (
+                      <span key={n}>{text.trim()} </span>
+                    );
+                  })}
+                </p>
               </div>
             );
           })}
         </div>
       </div>
 
-      <footer className="border-t border-line bg-canvas px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] text-xs text-ink-subtle">
+      <footer className="border-t-[1.5px] border-rule-2 px-5 py-4 pb-[calc(16px+env(safe-area-inset-bottom))] text-sm text-ink-2 sm:px-8">
         Highlighted lines are the passage this claim was drawn from. Coverage is
         decided by your insurer on the final bill, not by this summary.
       </footer>

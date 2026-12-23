@@ -1,0 +1,642 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T02:44:14Z",
+  "title": "Design System: Hospitality",
+  "extensions": {
+    "colorMeta": {
+      "white-bond": {
+        "role": "primary",
+        "displayName": "White Bond",
+        "canonical": "#fcfcff",
+        "tonalRamp": [
+          "oklch(15% 0.002 286)",
+          "oklch(26% 0.003 286)",
+          "oklch(38% 0.004 286)",
+          "oklch(49% 0.004 286)",
+          "oklch(61% 0.004 286)",
+          "oklch(72% 0.004 286)",
+          "oklch(84% 0.003 286)",
+          "oklch(95% 0.002 286)"
+        ]
+      },
+      "pink-copy": {
+        "role": "primary",
+        "displayName": "Pink Copy",
+        "canonical": "#ffbdd0",
+        "tonalRamp": [
+          "oklch(15% 0.039 360)",
+          "oklch(26% 0.059 360)",
+          "oklch(38% 0.072 360)",
+          "oklch(49% 0.079 360)",
+          "oklch(61% 0.079 360)",
+          "oklch(72% 0.072 360)",
+          "oklch(84% 0.059 360)",
+          "oklch(95% 0.039 360)"
+        ]
+      },
+      "canary-copy": {
+        "role": "primary",
+        "displayName": "Canary Copy",
+        "canonical": "#ffe76b",
+        "tonalRamp": [
+          "oklch(15% 0.072 98)",
+          "oklch(26% 0.108 98)",
+          "oklch(38% 0.132 98)",
+          "oklch(49% 0.144 98)",
+          "oklch(61% 0.144 98)",
+          "oklch(72% 0.132 98)",
+          "oklch(84% 0.108 98)",
+          "oklch(95% 0.072 98)"
+        ]
+      },
+      "green-copy": {
+        "role": "primary",
+        "displayName": "Green Copy",
+        "canonical": "#b0ebc4",
+        "tonalRamp": [
+          "oklch(15% 0.040 155)",
+          "oklch(26% 0.060 155)",
+          "oklch(38% 0.073 155)",
+          "oklch(49% 0.080 155)",
+          "oklch(61% 0.080 155)",
+          "oklch(72% 0.073 155)",
+          "oklch(84% 0.060 155)",
+          "oklch(95% 0.040 155)"
+        ]
+      },
+      "grey-board": {
+        "role": "neutral",
+        "displayName": "Grey Board",
+        "canonical": "#c5c9d8",
+        "tonalRamp": [
+          "oklch(15% 0.011 274)",
+          "oklch(26% 0.016 274)",
+          "oklch(38% 0.019 274)",
+          "oklch(49% 0.021 274)",
+          "oklch(61% 0.021 274)",
+          "oklch(72% 0.019 274)",
+          "oklch(84% 0.016 274)",
+          "oklch(95% 0.011 274)"
+        ]
+      },
+      "binding-tape": {
+        "role": "neutral",
+        "displayName": "Binding Tape",
+        "canonical": "#17196b",
+        "tonalRamp": [
+          "oklch(15% 0.068 272)",
+          "oklch(26% 0.103 272)",
+          "oklch(38% 0.125 272)",
+          "oklch(49% 0.136 272)",
+          "oklch(61% 0.136 272)",
+          "oklch(72% 0.125 272)",
+          "oklch(84% 0.103 272)",
+          "oklch(95% 0.068 272)"
+        ]
+      },
+      "carbon-ink": {
+        "role": "neutral",
+        "displayName": "Carbon Ink",
+        "canonical": "#14165c",
+        "tonalRamp": [
+          "oklch(15% 0.060 273)",
+          "oklch(26% 0.090 273)",
+          "oklch(38% 0.110 273)",
+          "oklch(49% 0.120 273)",
+          "oklch(61% 0.120 273)",
+          "oklch(72% 0.110 273)",
+          "oklch(84% 0.090 273)",
+          "oklch(95% 0.060 273)"
+        ]
+      },
+      "carbon-press": {
+        "role": "secondary",
+        "displayName": "Carbon Press",
+        "canonical": "#1a1c78",
+        "tonalRamp": [
+          "oklch(15% 0.075 272)",
+          "oklch(26% 0.112 272)",
+          "oklch(38% 0.137 272)",
+          "oklch(49% 0.149 272)",
+          "oklch(61% 0.149 272)",
+          "oklch(72% 0.137 272)",
+          "oklch(84% 0.112 272)",
+          "oklch(95% 0.075 272)"
+        ]
+      },
+      "press-text": {
+        "role": "neutral",
+        "displayName": "Press Text",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ballpoint": {
+        "role": "secondary",
+        "displayName": "Ballpoint",
+        "canonical": "#1c3dcd",
+        "tonalRamp": [
+          "oklch(15% 0.111 266)",
+          "oklch(26% 0.166 266)",
+          "oklch(38% 0.202 266)",
+          "oklch(49% 0.220 266)",
+          "oklch(61% 0.220 266)",
+          "oklch(72% 0.202 266)",
+          "oklch(84% 0.166 266)",
+          "oklch(95% 0.111 266)"
+        ]
+      },
+      "stamp-green": {
+        "role": "secondary",
+        "displayName": "Stamp Green",
+        "canonical": "#07532c",
+        "tonalRamp": [
+          "oklch(15% 0.047 154)",
+          "oklch(26% 0.071 154)",
+          "oklch(38% 0.086 154)",
+          "oklch(49% 0.094 154)",
+          "oklch(61% 0.094 154)",
+          "oklch(72% 0.086 154)",
+          "oklch(84% 0.071 154)",
+          "oklch(95% 0.047 154)"
+        ]
+      },
+      "stamp-amber": {
+        "role": "secondary",
+        "displayName": "Stamp Amber",
+        "canonical": "#7a3c00",
+        "tonalRamp": [
+          "oklch(15% 0.053 55)",
+          "oklch(26% 0.079 55)",
+          "oklch(38% 0.096 55)",
+          "oklch(49% 0.105 55)",
+          "oklch(61% 0.105 55)",
+          "oklch(72% 0.096 55)",
+          "oklch(84% 0.079 55)",
+          "oklch(95% 0.053 55)"
+        ]
+      },
+      "stamp-red": {
+        "role": "secondary",
+        "displayName": "Stamp Red",
+        "canonical": "#a60c26",
+        "tonalRamp": [
+          "oklch(15% 0.090 22)",
+          "oklch(26% 0.134 22)",
+          "oklch(38% 0.164 22)",
+          "oklch(49% 0.178 22)",
+          "oklch(61% 0.178 22)",
+          "oklch(72% 0.164 22)",
+          "oklch(84% 0.134 22)",
+          "oklch(95% 0.090 22)"
+        ]
+      },
+      "highlighter": {
+        "role": "secondary",
+        "displayName": "Highlighter",
+        "canonical": "#ffe45c",
+        "tonalRamp": [
+          "oklch(15% 0.077 98)",
+          "oklch(26% 0.115 98)",
+          "oklch(38% 0.141 98)",
+          "oklch(49% 0.153 98)",
+          "oklch(61% 0.153 98)",
+          "oklch(72% 0.141 98)",
+          "oklch(84% 0.115 98)",
+          "oklch(95% 0.077 98)"
+        ]
+      },
+      "carbon-back": {
+        "role": "secondary",
+        "displayName": "Carbon Back",
+        "canonical": "#1b1f8e",
+        "tonalRamp": [
+          "oklch(15% 0.087 270)",
+          "oklch(26% 0.131 270)",
+          "oklch(38% 0.160 270)",
+          "oklch(49% 0.174 270)",
+          "oklch(61% 0.174 270)",
+          "oklch(72% 0.160 270)",
+          "oklch(84% 0.131 270)",
+          "oklch(95% 0.087 270)"
+        ]
+      },
+      "carbon-sheen": {
+        "role": "secondary",
+        "displayName": "Carbon Sheen",
+        "canonical": "#5a6fe8",
+        "tonalRamp": [
+          "oklch(15% 0.091 272)",
+          "oklch(26% 0.137 272)",
+          "oklch(38% 0.166 272)",
+          "oklch(49% 0.181 272)",
+          "oklch(61% 0.181 272)",
+          "oklch(72% 0.166 272)",
+          "oklch(84% 0.137 272)",
+          "oklch(95% 0.091 272)"
+        ]
+      },
+      "data-good": {
+        "role": "tertiary",
+        "displayName": "Data Good",
+        "canonical": "#00846c",
+        "tonalRamp": [
+          "oklch(15% 0.052 174)",
+          "oklch(26% 0.078 174)",
+          "oklch(38% 0.095 174)",
+          "oklch(49% 0.103 174)",
+          "oklch(61% 0.103 174)",
+          "oklch(72% 0.095 174)",
+          "oklch(84% 0.078 174)",
+          "oklch(95% 0.052 174)"
+        ]
+      },
+      "data-warn": {
+        "role": "tertiary",
+        "displayName": "Data Warn",
+        "canonical": "#bd8a12",
+        "tonalRamp": [
+          "oklch(15% 0.066 81)",
+          "oklch(26% 0.100 81)",
+          "oklch(38% 0.121 81)",
+          "oklch(49% 0.132 81)",
+          "oklch(61% 0.132 81)",
+          "oklch(72% 0.121 81)",
+          "oklch(84% 0.100 81)",
+          "oklch(95% 0.066 81)"
+        ]
+      },
+      "data-bad": {
+        "role": "tertiary",
+        "displayName": "Data Bad",
+        "canonical": "#a8102a",
+        "tonalRamp": [
+          "oklch(15% 0.089 21)",
+          "oklch(26% 0.134 21)",
+          "oklch(38% 0.164 21)",
+          "oklch(49% 0.178 21)",
+          "oklch(61% 0.178 21)",
+          "oklch(72% 0.164 21)",
+          "oklch(84% 0.134 21)",
+          "oklch(95% 0.089 21)"
+        ]
+      },
+      "white-bond-night": {
+        "role": "neutral",
+        "displayName": "White Bond Night",
+        "canonical": "#17182f",
+        "tonalRamp": [
+          "oklch(15% 0.022 280)",
+          "oklch(26% 0.033 280)",
+          "oklch(38% 0.040 280)",
+          "oklch(49% 0.044 280)",
+          "oklch(61% 0.044 280)",
+          "oklch(72% 0.040 280)",
+          "oklch(84% 0.033 280)",
+          "oklch(95% 0.022 280)"
+        ]
+      },
+      "pink-copy-night": {
+        "role": "primary",
+        "displayName": "Pink Copy Night",
+        "canonical": "#3d0f29",
+        "tonalRamp": [
+          "oklch(15% 0.039 349)",
+          "oklch(26% 0.059 349)",
+          "oklch(38% 0.072 349)",
+          "oklch(49% 0.078 349)",
+          "oklch(61% 0.078 349)",
+          "oklch(72% 0.072 349)",
+          "oklch(84% 0.059 349)",
+          "oklch(95% 0.039 349)"
+        ]
+      },
+      "canary-copy-night": {
+        "role": "primary",
+        "displayName": "Canary Copy Night",
+        "canonical": "#2f2704",
+        "tonalRamp": [
+          "oklch(15% 0.026 96)",
+          "oklch(26% 0.039 96)",
+          "oklch(38% 0.047 96)",
+          "oklch(49% 0.051 96)",
+          "oklch(61% 0.051 96)",
+          "oklch(72% 0.047 96)",
+          "oklch(84% 0.039 96)",
+          "oklch(95% 0.026 96)"
+        ]
+      },
+      "green-copy-night": {
+        "role": "primary",
+        "displayName": "Green Copy Night",
+        "canonical": "#0a2d1d",
+        "tonalRamp": [
+          "oklch(15% 0.025 160)",
+          "oklch(26% 0.037 160)",
+          "oklch(38% 0.046 160)",
+          "oklch(49% 0.050 160)",
+          "oklch(61% 0.050 160)",
+          "oklch(72% 0.046 160)",
+          "oklch(84% 0.037 160)",
+          "oklch(95% 0.025 160)"
+        ]
+      },
+      "grey-board-night": {
+        "role": "neutral",
+        "displayName": "Grey Board Night",
+        "canonical": "#0e0f1c",
+        "tonalRamp": [
+          "oklch(15% 0.013 280)",
+          "oklch(26% 0.020 280)",
+          "oklch(38% 0.024 280)",
+          "oklch(49% 0.027 280)",
+          "oklch(61% 0.027 280)",
+          "oklch(72% 0.024 280)",
+          "oklch(84% 0.020 280)",
+          "oklch(95% 0.013 280)"
+        ]
+      },
+      "binding-tape-night": {
+        "role": "neutral",
+        "displayName": "Binding Tape Night",
+        "canonical": "#0a0b2b",
+        "tonalRamp": [
+          "oklch(15% 0.032 276)",
+          "oklch(26% 0.047 276)",
+          "oklch(38% 0.058 276)",
+          "oklch(49% 0.063 276)",
+          "oklch(61% 0.063 276)",
+          "oklch(72% 0.058 276)",
+          "oklch(84% 0.047 276)",
+          "oklch(95% 0.032 276)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "bill-head": {
+        "displayName": "Bill Head",
+        "purpose": "The landing headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The name of a section."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The name of a part of a section."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Slips and dialogs."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The sentence under a headline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Detail under body text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "What a printed form calls each box."
+      },
+      "print": {
+        "displayName": "Print",
+        "purpose": "The insurer's words and clause numbers only."
+      },
+      "stamp": {
+        "displayName": "Stamp",
+        "purpose": "Verdicts and deadlines only."
+      },
+      "pen": {
+        "displayName": "Pen",
+        "purpose": "A few words noted beside a choice."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 1px 1px rgb(15 17 70 / 0.12), 0 10px 22px -12px rgb(15 17 70 / 0.45)",
+        "purpose": "A slip resting on a sheet."
+      },
+      {
+        "name": "drop",
+        "value": "0 2px 3px rgb(15 17 70 / 0.14), 0 26px 50px -20px rgb(15 17 70 / 0.5)",
+        "purpose": "A pad, a dialog, a toast, the top match."
+      },
+      {
+        "name": "torn-edge",
+        "value": "0 -10px 26px -14px rgb(15 17 70 / 0.5)",
+        "purpose": "A sheet lying over the one above it."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Presses, marks, slips arriving."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Sheets sliding, a page laid back."
+      },
+      {
+        "name": "press",
+        "value": "160ms",
+        "purpose": "Buttons, to scale 0.975."
+      },
+      {
+        "name": "stamp",
+        "value": "300ms",
+        "purpose": "A stamp landing."
+      },
+      {
+        "name": "ring",
+        "value": "340ms",
+        "purpose": "The pen ring round a choice. Letting go is instant."
+      },
+      {
+        "name": "page-turn",
+        "value": "440ms on, 420ms back",
+        "purpose": "A finished screen tearing off its binding."
+      },
+      {
+        "name": "original",
+        "value": "spring, damping 1, response 0.16 to 0.75s",
+        "purpose": "The hero sheet. Keeps the speed of the hand that let go."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Press Button",
+      "kind": "button",
+      "refersTo": "button-press",
+      "description": "The thing to do on this sheet.",
+      "html": "<button class=\"ds-press\">See it read a real policy</button>",
+      "css": ".ds-press { font: 680 16.5px/1.1 'Anek Latin', ui-sans-serif, system-ui, sans-serif; min-height: 48px; padding: 0 20px; border: 0; border-radius: 4px; background: #1a1c78; color: #ffffff; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-press:hover { background: #1a1c78; } .ds-press:active { transform: scale(0.975); } .ds-press:focus-visible { outline: 2.5px solid #1c3dcd; outline-offset: 3px; } .ds-press:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Line Button",
+      "kind": "button",
+      "refersTo": "button-line",
+      "description": "The alternative, ruled like a form box.",
+      "html": "<button class=\"ds-line\">Use my own policy</button>",
+      "css": ".ds-line { font: 680 16.5px/1.1 'Anek Latin', ui-sans-serif, system-ui, sans-serif; min-height: 48px; padding: 0 20px; border: 1.5px solid #14165c; border-radius: 4px; background: transparent; color: #14165c; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-line:hover { background: #eceefb; } .ds-line:active { transform: scale(0.975); } .ds-line:focus-visible { outline: 2.5px solid #1c3dcd; outline-offset: 3px; } .ds-line:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "The red stamp pad, for what cannot be taken back.",
+      "html": "<button class=\"ds-danger\">Delete everything</button>",
+      "css": ".ds-danger { font: 680 16.5px/1.1 'Anek Latin', ui-sans-serif, system-ui, sans-serif; min-height: 48px; padding: 0 20px; border: 0; border-radius: 4px; background: #a60c26; color: #fcfcff; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-danger:hover { background: #a60c26; } .ds-danger:active { transform: scale(0.975); } .ds-danger:focus-visible { outline: 2.5px solid #1c3dcd; outline-offset: 3px; } .ds-danger:disabled { opacity: 0.45; cursor: not-allowed; }"
+    },
+    {
+      "name": "Tear-off Button",
+      "kind": "button",
+      "refersTo": "button-press",
+      "description": "Moves to the next screen. The arrow is a counterfoil that starts to come away.",
+      "html": "<button class=\"ds-tear\"><span class=\"ds-tear-main\">Find hospitals</span><span class=\"ds-tear-stub\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10h12M11 5l5 5-5 5\"/></svg></span></button>",
+      "css": ".ds-tear { display: inline-flex; align-items: stretch; border: 0; padding: 0; background: none; font: 680 16.5px/1.1 'Anek Latin', ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-tear-main, .ds-tear-stub { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; background: #1a1c78; color: #ffffff; } .ds-tear-main { padding: 0 16px 0 20px; border-radius: 4px 0 0 4px; -webkit-mask: radial-gradient(circle at 100% 50%, transparent 1.7px, #000 2.2px) 0 0 / 100% 8px repeat-y; mask: radial-gradient(circle at 100% 50%, transparent 1.7px, #000 2.2px) 0 0 / 100% 8px repeat-y; } .ds-tear-stub { width: 48px; border-radius: 0 4px 4px 0; transform-origin: 0 100%; transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1); -webkit-mask: radial-gradient(circle at 0 50%, transparent 1.7px, #000 2.2px) 0 0 / 100% 8px repeat-y; mask: radial-gradient(circle at 0 50%, transparent 1.7px, #000 2.2px) 0 0 / 100% 8px repeat-y; } .ds-tear:hover .ds-tear-stub { transform: translateX(3px) rotate(3deg); } .ds-tear:active { transform: scale(0.975); } .ds-tear:active .ds-tear-stub { transform: translateX(6px) rotate(7deg); transition-duration: 90ms; } .ds-tear:focus-visible { outline: 2.5px solid #1c3dcd; outline-offset: 3px; }"
+    },
+    {
+      "name": "Clause Slip",
+      "kind": "chip",
+      "refersTo": "clause-slip",
+      "description": "A corner of the insurer's own sheet. Opens the policy at that line.",
+      "html": "<button class=\"ds-slip-btn\"><span class=\"ds-slip\">Clause 1.2</span></button>",
+      "css": ".ds-slip-btn { border: 0; padding: 0; background: none; cursor: pointer; } .ds-slip { --ear: 10px; position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 1px 19px 0 9px; font: 400 16px/1.1 'Times New Roman', Times, 'Liberation Serif', serif; color: #14165c; background: #fcfcff; border: 1px solid #63659a; clip-path: polygon(0 0, calc(100% - var(--ear)) 0, 100% var(--ear), 100% 100%, 0 100%); } .ds-slip::after { content: ''; position: absolute; top: -1px; right: -1px; width: var(--ear); height: var(--ear); background: linear-gradient(45deg, #1b1f8e 30%, #5a6fe8 49%, transparent 50%); } .ds-slip-btn:hover .ds-slip { --ear: 15px; } .ds-slip-btn:active .ds-slip { --ear: 17px; } .ds-slip-btn:focus-visible { outline: 2.5px solid #1c3dcd; outline-offset: 3px; }"
+    },
+    {
+      "name": "Verdict Stamp",
+      "kind": "custom",
+      "refersTo": "verdict-stamp",
+      "description": "A verdict or a checked fact. Never decoration.",
+      "html": "<span class=\"ds-stamp\">Not stated</span>",
+      "css": ".ds-stamp { display: inline-block; font: 800 15px/1.02 'Anek Latin', ui-sans-serif, system-ui, sans-serif; font-stretch: 86%; letter-spacing: 0.055em; text-transform: uppercase; white-space: nowrap; color: #a60c26; border: 2.5px solid currentColor; border-radius: 3px; padding: 0.56em 0.76em 0.42em; box-shadow: inset 0 0 0 2px #fcfcff, inset 0 0 0 3px currentColor; rotate: -4deg; }"
+    },
+    {
+      "name": "Date Stamp",
+      "kind": "custom",
+      "refersTo": "verdict-stamp",
+      "description": "Every deadline carries its count.",
+      "html": "<span class=\"ds-dater\"><b>24</b><span>Hours, emergency</span></span>",
+      "css": ".ds-dater { display: inline-block; text-align: center; font: 800 15px/1.02 'Anek Latin', ui-sans-serif, system-ui, sans-serif; font-stretch: 86%; letter-spacing: 0.055em; text-transform: uppercase; color: #a60c26; border: 2.5px solid currentColor; border-radius: 3px; padding: 0.56em 0.76em 0.42em; box-shadow: inset 0 0 0 2px #fcfcff, inset 0 0 0 3px currentColor; rotate: -5deg; } .ds-dater b { display: block; font-size: 2.75em; line-height: 0.92; letter-spacing: -0.03em; font-weight: 800; }"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "An ordinary fact in a printed box.",
+      "html": "<span class=\"ds-tag\">In network, cashless</span>",
+      "css": ".ds-tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 6px; font: 600 13px/1 'Anek Latin', ui-sans-serif, system-ui, sans-serif; white-space: nowrap; color: #07532c; border: 1.5px solid currentColor; }"
+    },
+    {
+      "name": "Ringed Choice",
+      "kind": "nav",
+      "description": "A ballpoint ring round the option the reader picks.",
+      "html": "<div class=\"ds-choice\"><button aria-checked=\"true\">Best match<svg class=\"ds-ring\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\" fill=\"none\" aria-hidden=\"true\"><path d=\"M30 5.5C12 7 2.5 13 2.6 21.2 2.8 31 22 37.4 51 37c28.5-.4 46.8-7.3 46.3-17.3C96.8 9.6 76 3 47 3.4 33 3.6 21.5 6 14.8 9.4\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/></svg></button><button aria-checked=\"false\">Lowest cost<svg class=\"ds-ring\" viewBox=\"0 0 100 40\" preserveAspectRatio=\"none\" fill=\"none\" aria-hidden=\"true\"><path d=\"M30 5.5C12 7 2.5 13 2.6 21.2 2.8 31 22 37.4 51 37c28.5-.4 46.8-7.3 46.3-17.3C96.8 9.6 76 3 47 3.4 33 3.6 21.5 6 14.8 9.4\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" vector-effect=\"non-scaling-stroke\"/></svg></button></div>",
+      "css": ".ds-choice { display: flex; gap: 20px; } .ds-choice button { position: relative; min-height: 44px; padding: 0 6px; border: 0; background: none; font: 500 16.5px/1.2 'Anek Latin', ui-sans-serif, system-ui, sans-serif; color: #404c83; cursor: pointer; } .ds-choice button[aria-checked='true'] { font-weight: 700; color: #14165c; } .ds-ring { position: absolute; inset: -5px -7px -4px; width: calc(100% + 14px); height: calc(100% + 9px); color: #1c3dcd; pointer-events: none; } .ds-choice button[aria-checked='false'] .ds-ring { display: none; } .ds-choice button:hover { color: #14165c; } .ds-choice button:active { transform: scale(0.975); } .ds-choice button:focus-visible { outline: 2.5px solid #1c3dcd; outline-offset: 3px; }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "A paler box on the same stock.",
+      "html": "<input class=\"ds-field\" aria-label=\"Your question\" placeholder=\"Is the implant covered?\">",
+      "css": ".ds-field { width: 100%; min-height: 48px; padding: 0.6rem 0.8rem; font: 500 16.5px/1.4 'Anek Latin', ui-sans-serif, system-ui, sans-serif; color: #14165c; background: #ffffff; border: 1.5px solid #63659a; border-radius: 2px; transition: border-color 140ms ease, box-shadow 140ms ease; } .ds-field::placeholder { color: #5a6697; } .ds-field:hover { border-color: #14165c; } .ds-field:focus-visible { outline: none; border-color: #1c3dcd; box-shadow: inset 0 0 0 1.5px #1c3dcd; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Your policy, in triplicate",
+    "overview": "The product is an Indian hospital bill book: coloured carbonless paper in sets, one ink, bound at the top with cloth tape. The insurer's fine print is the top sheet. Lift it and your own copy is underneath, in plain words, at the same place on the page. Everyone who has stood at a billing counter in India already knows how to read this object, so the look does a job: the colour of the paper tells you what kind of answer you are reading before you have read a word of it.\n\nIt refuses the health-insurance page of blue-green gradients, a smiling family and a row of feature cards. It equally refuses the opposite, the cream-and-serif calm of premium wellness. It is loud in colour and strict in layout, because the person using it is frightened, standing up and short of time.\n\nMotion comes from paper too. A sheet peels where it is grabbed and follows the hand, a stamp lands, a ring is drawn round the option you pick, and finishing a screen tears it off its binding. Springs move anything a hand can hold. A press answers at once, a mark is drawn in about a third of a second, and a page turns in under half of one. With reduced motion the page never holds still for an effect, and every one of these becomes an instant change.",
+    "keyCharacteristics": [
+      "Four papers with four jobs, plus the cloth binding and the grey board.",
+      "One carbon-blue ink per sheet, in three strengths.",
+      "Rules, ruled boxes, dotted leaders and perforations do the work that cards do elsewhere.",
+      "The insurer speaks in Times. The product speaks in Anek.",
+      "Stamps for verdicts and deadlines, ballpoint for the reader's choices.",
+      "No image files. The hero sheet, the stamps, the board's fibres and the share card are all drawn in code."
+    ],
+    "rules": [
+      {
+        "name": "The Four Papers Rule",
+        "body": "Paper colour answers \"what kind of answer is this?\" Never choose a sheet for variety, and never put a cost on green or a deadline on yellow.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Ink Rule",
+        "body": "Text is carbon ink in one of three strengths. The first two clear 7:1 on their paper and on its fold, and the third clears 4.5:1. A colour in the text is a stamp or a pen, and it always comes with words.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hatched Share Rule",
+        "body": "Money the reader has to find is red and hatched, on every bar and meter. Colour alone never says who pays.",
+        "section": "colors"
+      },
+      {
+        "name": "The Insurer's Voice Rule",
+        "body": "Times is reserved for the insurer's words and clause numbers. If we wrote it, it is in Anek. A reader can tell who is speaking without reading a label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Everything is sentence case except the words inside a rubber stamp. Nothing sits above a heading to announce it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Raised Is Lighter Rule",
+        "body": "A loose leaf is always the paler of a sheet's two shades. By day that is the cleaner stock, and at night it is the lifted one. Nothing raised is ever darker than what it lies on.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do choose the sheet by the kind of answer: white quotes, pink explains, yellow costs, green instructs.",
+      "Do give every statement about cover its clause slip, next to the statement.",
+      "Do use rules, ruled boxes and dotted leaders to group things on the same sheet.",
+      "Do say a status in words every time it is shown in colour.",
+      "Do keep figures tabular, and let the amount the reader pays be the heaviest thing near it.",
+      "Do keep the disclosure on every screen, and the caveat under every generated answer.",
+      "Do start entry animations with `backwards`, so nothing is left with a transform on it."
+    ],
+    "donts": [
+      "Don't set anything we wrote in Times, or anything the insurer wrote in Anek.",
+      "Don't put a small label above a heading.",
+      "Don't make a grid of cards with an icon, a heading and a sentence each.",
+      "Don't use a stamp for decoration, or for a fact nobody checked.",
+      "Don't write a figure in the pen face.",
+      "Don't go below 12px. Sentences are 15px and up; 13px is for labels and the disclosure strip.",
+      "Don't use gradients, glass or blur on a surface. Paper has none.",
+      "Don't hold the page still for an effect when the reader has asked for less motion."
+    ]
+  }
+}

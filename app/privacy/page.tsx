@@ -20,7 +20,6 @@ export default function PrivacyPage() {
 
   return (
     <LegalPage
-      eyebrow="Privacy"
       title="Privacy notice"
       intro={
         <p>

@@ -1,0 +1,427 @@
+/* The landing page: one sheet per question, in the order the book is bound. */
+
+/* ---------------- The first sheet ---------------- */
+
+.hero {
+  --gutter: max(32px, calc((100% - 1320px) / 2 + 32px));
+  position: relative;
+}
+.hero-stage {
+  position: relative;
+  overflow: clip;
+}
+.hero-head {
+  container-type: inline-size;
+  position: relative;
+  margin-inline: 20px;
+  padding-top: 26px;
+}
+
+/* A printed bill head: three lines, one measure. The size is the same; the
+   letters themselves are narrower or wider until each line fits. */
+.hero-title {
+  font-size: min(calc(100cqi / 6.62), 96px, 15.4svh);
+  font-weight: 800;
+  line-height: 0.89;
+  letter-spacing: -0.032em;
+}
+.hero-title > span {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+}
+/* Solved by measuring: each line comes out at 6.4em. */
+.hero-title > span:nth-child(1) {
+  font-stretch: 101.7%;
+}
+.hero-title > span:nth-child(2) {
+  font-stretch: 101.2%;
+}
+.hero-title > span:nth-child(3) {
+  font-stretch: 100%;
+}
+
+.hero-key {
+  display: none;
+}
+
+.hero-side {
+  position: relative;
+  margin: 40px 0 0 20px;
+  height: 640px;
+}
+.hero-rows {
+  display: grid;
+  grid-template-rows: minmax(0, 0.84fr) minmax(0, 1.24fr) minmax(0, 0.92fr);
+  height: 100%;
+  padding: 52px 20px 74px 26px;
+}
+.hero-answers {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 1023px) {
+  .hero-answers {
+    padding-left: 0;
+  }
+}
+.hero-answers p {
+  max-width: 19ch;
+  font-size: clamp(27px, 2.5vw, 37px);
+  font-weight: 560;
+  font-stretch: 92%;
+  line-height: 1.03;
+  letter-spacing: -0.024em;
+}
+.hero-answers b {
+  font-weight: 820;
+  font-stretch: 100%;
+}
+
+.hero-face {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  font-size: 15px;
+  line-height: 20px;
+  clip-path: polygon(120px 0, 100% 0, 100% 100%, 0 100%, 0 155px);
+}
+.hero-side[data-held] .hero-face {
+  cursor: grabbing;
+}
+.hero-running {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  left: 26px;
+  font-size: 12.5px;
+  font-style: italic;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.hero-face [data-clip] {
+  overflow: hidden;
+  height: round(down, calc(100% - 16px), 20px);
+}
+.hero-face [data-clip] p + p {
+  margin-top: 20px;
+}
+
+.hero-flap {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  filter: drop-shadow(7px 10px 12px rgb(15 17 70 / 0.34));
+}
+.hero-flap-desk {
+  display: none;
+}
+.hero-flap-phone {
+  top: 0;
+  left: 0;
+  width: 150px;
+  height: 155px;
+}
+
+.hero-canvas {
+  position: absolute;
+  left: 0;
+  z-index: 3;
+  width: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+.hero-stage[data-drawn="true"] .hero-canvas {
+  opacity: 1;
+}
+.hero-stage[data-drawn="true"] :is(.hero-face, .hero-flap) {
+  opacity: 0;
+}
+
+/* Lifted. Without WebGL the sheet simply goes. */
+.hero-side[data-up="true"] .hero-face {
+  pointer-events: none;
+}
+.hero-stage[data-drawn="false"] :is(.hero-face, .hero-flap) {
+  transition: opacity 240ms ease;
+}
+.hero-stage[data-drawn="false"] .hero-side[data-up="true"] :is(.hero-face, .hero-flap) {
+  opacity: 0;
+}
+
+/* At the narrowest two-column width the pair only just misses one row. */
+@media (min-width: 1024px) {
+  @container (max-width: 510px) {
+    .hero-ask .btn:not(.tear) {
+      padding-inline: 18px;
+    }
+    .hero-ask .tear-main {
+      padding-inline: 18px 16px;
+    }
+    .hero-ask .tear-stub {
+      width: 48px;
+    }
+  }
+}
+
+.hero-lift {
+  position: absolute;
+  right: 20px;
+  bottom: 18px;
+  z-index: 4;
+  min-height: 44px;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .hero-head {
+    margin-inline: 32px;
+  }
+  .hero-side {
+    margin-left: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-stage {
+    height: max(560px, calc(100svh - var(--chrome-h)));
+  }
+  .hero-head {
+    margin: 0 0 0 var(--gutter);
+    width: calc(0.57 * (100% - 2 * var(--gutter)) - 56px);
+    padding-top: clamp(30px, 8.4svh, 92px);
+  }
+  .hero-side {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: calc(var(--gutter) + 0.57 * (100% - 2 * var(--gutter)));
+    height: auto;
+    margin: 0;
+  }
+  .hero-rows {
+    padding: 62px var(--side, 32px) 44px 44px;
+  }
+  /* The print stops above the button instead of running under it. */
+  .hero-face [data-clip]:last-child {
+    height: round(down, calc(100% - 52px), 20px);
+  }
+  .hero-running {
+    top: 22px;
+    right: var(--side, 32px);
+    left: 44px;
+    font-size: 13.5px;
+  }
+  .hero-face {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 294px 100%, 0 calc(100% - 264px));
+  }
+  .hero-flap-phone {
+    display: none;
+  }
+  .hero-flap-desk {
+    display: block;
+    bottom: 0;
+    left: 0;
+    width: 294px;
+    height: 293px;
+  }
+  .hero-lift {
+    right: 32px;
+    bottom: 28px;
+  }
+}
+
+/* Held in place just long enough to turn one sheet. Only where the whole
+   sheet fits on screen, and only for readers who want things to move: with
+   reduced motion the page scrolls straight past and the button lifts it. */
+@media (min-width: 1024px) and (min-height: 660px) and (prefers-reduced-motion: no-preference) {
+  .hero {
+    height: calc(max(560px, 100svh - var(--chrome-h)) + 90svh);
+  }
+  .hero-stage {
+    position: sticky;
+    top: var(--chrome-h);
+  }
+}
+@media (min-width: 1024px) and (min-height: 760px) {
+  .hero-key {
+    position: absolute;
+    bottom: 34px;
+    left: var(--gutter);
+    display: flex;
+    gap: 28px;
+    font-size: 15px;
+    font-weight: 620;
+  }
+}
+@media (min-width: 1500px) {
+  .hero-side {
+    --side: calc((100vw - 1320px) / 2 + 32px);
+  }
+}
+
+@media print {
+  .hero {
+    height: auto;
+  }
+  .hero-canvas {
+    display: none;
+  }
+}
+
+/* ---------------- The bill ---------------- */
+
+.bill {
+  font-variant-numeric: tabular-nums;
+}
+.bill th,
+.bill td {
+  padding: 11px 0 9px 14px;
+  text-align: right;
+  font-weight: 560;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.bill th[scope="row"] {
+  padding-left: 0;
+  text-align: left;
+  font-weight: 620;
+  white-space: normal;
+}
+.bill thead th {
+  padding-top: 8px;
+  border-block: 1.5px solid var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.bill thead th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.bill tbody tr:last-child :is(th, td) {
+  border-bottom: 1.5px solid var(--ink);
+}
+.bill .you {
+  min-width: 5.6em;
+  letter-spacing: -0.015em;
+}
+/* The billing desk's red line: drawn through a charge when it is cut. */
+.struck {
+  position: relative;
+  display: inline-block;
+}
+.struck::after {
+  content: "";
+  position: absolute;
+  top: 46%;
+  right: -4px;
+  left: -4px;
+  height: 2.5px;
+  background: var(--stop);
+  transform: rotate(-3deg) scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 220ms var(--ease-out);
+  transition-delay: calc(var(--i) * 32ms);
+}
+tr[data-cut="true"] .struck::after {
+  transform: rotate(-3deg) scaleX(1);
+}
+@media (max-width: 639px) {
+  .bill {
+    font-size: 14.5px;
+    font-stretch: 84%;
+  }
+  .bill th,
+  .bill td {
+    padding-left: 8px;
+  }
+}
+
+/* ---------------- Original and copy, side by side ---------------- */
+
+.half {
+  padding: 64px 20px 72px;
+}
+@media (min-width: 640px) {
+  .half {
+    padding-inline: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .half {
+    padding-block: 104px 112px;
+  }
+  .half-left {
+    padding-left: max(32px, calc(50vw - 660px + 32px));
+    padding-right: 64px;
+  }
+  .half-right {
+    padding-right: max(32px, calc(50vw - 660px + 32px));
+    padding-left: 64px;
+  }
+}
+
+/* ---------------- The next blank set ---------------- */
+
+.blank-set {
+  position: relative;
+  padding: 0 18px 18px 0;
+}
+.blank-set::before,
+.blank-set::after {
+  content: "";
+  position: absolute;
+  box-shadow: var(--lift);
+}
+/* Pink, yellow and green edges showing under the white sheet. */
+.blank-set::before {
+  inset: 18px 0 0 18px;
+  background: linear-gradient(var(--set-green), var(--set-green));
+}
+.blank-set::after {
+  inset: 12px 6px 6px 12px;
+  background: var(--set-yellow);
+  box-shadow: -6px -6px 0 0 var(--set-pink);
+}
+:root {
+  --set-pink: #ffbdd0;
+  --set-yellow: #ffe76b;
+  --set-green: #b0ebc4;
+}
+:root[data-theme="dark"] {
+  --set-pink: #3d0f29;
+  --set-yellow: #2f2704;
+  --set-green: #0a2d1d;
+}
+.blank-set > * {
+  z-index: 1;
+}
+
+.tear-row {
+  transition: background-color 150ms ease;
+}
+.tear-row-stub {
+  display: grid;
+  width: 60px;
+  flex: none;
+  place-items: center;
+  color: var(--ink);
+  background: radial-gradient(circle at center, var(--rule-2) 1.6px, transparent 2.1px) 0 0 / 8px 10px repeat-y;
+}
+.tear-row-stub > svg {
+  transition: transform 220ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tear-row:hover {
+    background: var(--sunk);
+  }
+  .tear-row:hover .tear-row-stub > svg {
+    transform: translateX(5px);
+  }
+}

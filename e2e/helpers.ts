@@ -41,10 +41,41 @@ export async function startWithHospital(page: Page) {
   await expect(top.getByRole("button", { name: "Selected" })).toBeVisible();
 }
 
-/** Fails if the page scrolls sideways — the most common mobile layout bug. */
-export async function expectNoHorizontalOverflow(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+/**
+ * Stops the browser's clock half an hour before or after the policy runs out:
+ * midnight in India at the end of its last day. The day comes from the open
+ * session, so moving the samples' dates on needs no change here. Load a page
+ * afterwards to see it at that time.
+ */
+export async function clockAtEndOfCover(page: Page, side: "before" | "after"): Promise<string> {
+  const lastDay: string = await page.evaluate(
+    () => JSON.parse(sessionStorage.getItem("hospitality.session.v1")!).policy.validTo,
   );
+  const midnight = Date.parse(`${lastDay}T24:00:00+05:30`);
+  await page.clock.setFixedTime(midnight + (side === "after" ? 30 : -30) * 60_000);
+  return lastDay;
+}
+
+/**
+ * Fails if the page scrolls sideways — the most common mobile layout bug.
+ * Measured with every stamp held at the start of its landing, when it's
+ * largest: a page that only overflows for a moment still flashes a scroll bar.
+ */
+export async function expectNoHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(() => {
+    const root = document.documentElement;
+    const stamps = [...document.querySelectorAll<HTMLElement>(".animate-stamp")];
+    for (const stamp of stamps) {
+      stamp.style.animation = "stamp 1s both paused";
+      // The browser picks up a landing that has already played where it left off.
+      for (const landing of stamp.getAnimations()) landing.currentTime = 0;
+    }
+    const over = root.scrollWidth - root.clientWidth;
+    for (const stamp of stamps) {
+      stamp.style.animation = "";
+      for (const landing of stamp.getAnimations()) landing.finish();
+    }
+    return over;
+  });
   expect(overflow, "page should not scroll horizontally").toBeLessThanOrEqual(0);
 }

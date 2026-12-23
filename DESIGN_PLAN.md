@@ -1,5 +1,9 @@
 # Hospitality — Frontend Redesign Plan
 
+> **Superseded on 22 December 2026.** This is the plan for the first redesign
+> (Quiet Plum). The site has since been redesigned again; the current system is
+> in [DESIGN.md](DESIGN.md).
+
 Status: **implemented** on `redesign/frontend` (approved with all four recommendations).
 Deviation from the proposal: body text ships at 15px rather than 15.5px —
 15.5 made the dense hospital cards too loose.

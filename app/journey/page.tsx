@@ -1,44 +1,57 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CitationChip } from "@/components/Citation";
+import { ExpiredNotice } from "@/components/ExpiredNotice";
+import { tearLeaf } from "@/components/PageTurn";
+import { StageSpine } from "@/components/StageSpine";
 import {
   Button,
   ButtonLink,
+  DateStamp,
   EmptyState,
   ErrorNote,
   ErrorState,
-  Eyebrow,
-  Pill,
-  SectionHeading,
-  Skeleton,
-  SkeletonText,
+  Leader,
+  PenTick,
   StatusLine,
   StreamingProse,
+  Tag,
+  UnfilledLines,
 } from "@/components/ui";
-import { ArrowLeft, ArrowRight, Check, Refresh, Spark } from "@/components/ui/Icons";
-import { STAGES, STAGE_META } from "@/lib/journey";
-import { StageSpine } from "@/components/StageSpine";
-import { Reveal } from "@/components/motion";
+import type { Tone } from "@/components/ui";
 import { getHospital } from "@/lib/data/hospitals";
 import { inr } from "@/lib/format";
+import { STAGES, STAGE_META } from "@/lib/journey";
+import { STAGE_WORDS } from "@/lib/stageWords";
 import { useNdjson, useStore } from "@/lib/store";
-import type { GuidanceItem, JourneyStage } from "@/lib/types";
+import type { CaseContext, GuidanceItem, JourneyStage, NormalizedPolicy } from "@/lib/types";
 
-const KIND = {
-  action: { label: "Do this now", chip: "bg-plum-100 text-plum-600", Icon: BoltIcon },
-  cost: { label: "Costs money", chip: "bg-ochre-100 text-ochre-700", Icon: CoinIcon },
-  watch: { label: "Careful here", chip: "bg-clay-100 text-clay-600", Icon: AlertIcon },
-  document: { label: "Keep this", chip: "bg-sage-100 text-sage-700", Icon: DocIcon },
-} as const;
+/**
+ * The green sheet: what to do, and by when.
+ *
+ * A pad of four leaves, one per stage of the stay, titled in the three
+ * languages a Karnataka hospital signs its corridors in. Moving on tears the
+ * leaf off and the pad gets thinner. Each leaf is a list to tick through.
+ */
 
 export default function JourneyPage() {
+  return (
+    <AppShell sheet="green">
+      <Journey />
+    </AppShell>
+  );
+}
+
+function Journey() {
   const router = useRouter();
   const { session, update, hydrated, config } = useStore();
   const { run, running, status, error } = useNdjson();
   const requested = useRef<string>("");
+  const pad = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
 
   const fetchGuidance = useCallback(
     (stage: JourneyStage) => {
@@ -83,14 +96,21 @@ export default function JourneyPage() {
     fetchGuidance(stage);
   }, [hydrated, session.policy, session.source, session.stage, session.guidance, router, fetchGuidance]);
 
+  // Prerendered, so this is the first paint on a refresh: the real heading
+  // over a blank leaf, a full screen tall, so nothing jumps when the session
+  // has been read back.
   if (!hydrated || !session.policy) {
     return (
-      <AppShell>
-        <div className="mx-auto max-w-[1240px] space-y-4 px-4 py-10 sm:px-6">
-          <Skeleton className="h-10 w-2/3" />
-          <Skeleton className="h-40 w-full" />
+      <div className="wrap min-h-svh pt-8 pb-20 lg:pt-12 lg:pb-28" aria-busy="true">
+        <Title />
+        <div className="mt-9 grid gap-x-12 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_372px]">
+          <div className="leaf mt-[72px] space-y-9 px-5 py-9 shadow-[var(--drop)] sm:px-8">
+            <UnfilledLines lines={3} />
+            <UnfilledLines lines={4} />
+            <UnfilledLines lines={3} />
+          </div>
         </div>
-      </AppShell>
+      </div>
     );
   }
 
@@ -98,147 +118,274 @@ export default function JourneyPage() {
   const guidance = session.guidance[stage];
   const idx = STAGES.indexOf(stage);
   const last = idx === STAGES.length - 1;
-  const hospital = session.chosen ? getHospital(session.chosen.hospitalId) : null;
+  const words = STAGE_WORDS[stage];
+  const clocks = clocksFor(stage, session.policy, session.ctx);
 
   const goTo = (next: JourneyStage) => {
+    if (next === stage) return;
     requested.current = "";
-    update({
-      stage: next,
-      visited: session.visited.includes(next) ? session.visited : [...session.visited, next],
-    });
+    tearLeaf(
+      () => {
+        // The next leaf is read from its top, so go there if it has scrolled off.
+        const top = pad.current?.getBoundingClientRect().top ?? 0;
+        const chrome =
+          parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-h")) || 94;
+        if (top < chrome) {
+          window.scrollTo({ top: window.scrollY + top - chrome - 16, behavior: "instant" });
+        }
+        update({
+          stage: next,
+          visited: session.visited.includes(next) ? session.visited : [...session.visited, next],
+        });
+      },
+      STAGES.indexOf(next) > idx ? "on" : "back",
+    );
+    title.current?.focus({ preventScroll: true });
+  };
+
+  const toggle = (item: GuidanceItem) => {
+    const key = `${stage}:${item.title}`;
+    update((prev) => ({
+      done: prev.done.includes(key) ? prev.done.filter((k) => k !== key) : [...prev.done, key],
+    }));
   };
 
   return (
-    <AppShell>
-      <div className="mx-auto max-w-[1240px] px-4 pt-6 pb-10 sm:px-6 sm:pt-8">
-        <SectionHeading
-          as="h1"
-          eyebrow="Care journey copilot"
-          title="Where you are, and what it costs to get it wrong"
-          caption="Guidance changes at every stage of the stay. Each point is read from your own policy and links to the clause it came from."
-        />
+    <div className="wrap pt-8 pb-20 lg:pt-12 lg:pb-28">
+      <Title />
 
-        <StageSpine stage={stage} visited={session.visited} onSelect={goTo} />
+      <ExpiredNotice className="mt-8">
+        The steps below assume it’s still running. For a stay that began before it ended, ask
+        which policy pays.
+      </ExpiredNotice>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1.45fr_1fr]">
-          <div className="min-w-0">
-            <section aria-labelledby="stage-title" className="card-verdict p-5 sm:p-7">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Eyebrow>
-                  <Spark /> {STAGE_META[stage].label} · {STAGE_META[stage].caption}
-                </Eyebrow>
-                {running ? (
-                  <StatusLine status={status} />
-                ) : (
-                  <span className="figure text-label text-ink-subtle">
-                    Stage {idx + 1} of {STAGES.length}
+      <div className="mt-9 grid items-start gap-x-12 gap-y-14 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_372px]">
+        <div ref={pad} className="min-w-0">
+          <StageSpine stage={stage} visited={session.visited} onSelect={goTo} />
+
+          <div className="relative isolate">
+            {/* The leaves still to come, one fewer each time you move on. The
+                first is full size: it shows while a leaf is laid back on it. */}
+            {STAGES.slice(idx + 1).map((s, i) => (
+              <div
+                key={s}
+                aria-hidden="true"
+                className={`leaf absolute inset-x-0 bottom-0 border-b-[1.5px] border-rule-2 shadow-[var(--lift)] ${i ? "h-24" : "top-0"}`}
+                style={{
+                  transform: `translate(${(i + 1) * 2}px, ${(i + 1) * 8}px) rotate(${(i % 2 ? 1 : -1) * 0.18}deg)`,
+                  zIndex: -i,
+                }}
+              />
+            ))}
+
+            <section
+              aria-labelledby="stage-title"
+              aria-busy={!guidance && !error}
+              className="leaf leaf-top relative z-[1] shadow-[var(--drop)]"
+            >
+              {/* The printed head of the leaf, set like the sign over the door. */}
+              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1 bg-press px-5 pt-5 pb-4 text-press-fg sm:px-8">
+                <p className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                  <span className="text-[clamp(34px,4.6vw,58px)] leading-[0.95] font-[780] tracking-[-0.03em]">
+                    {words.en}
                   </span>
-                )}
+                  <span className="flex gap-x-5 text-[clamp(20px,2.3vw,30px)] leading-tight">
+                    <span lang="kn">{words.kn}</span>
+                    <span lang="hi">{words.hi}</span>
+                  </span>
+                </p>
+                <p className="tnum pb-1 text-sm font-semibold">
+                  Stage {idx + 1} of {STAGES.length}
+                </p>
               </div>
 
-              <div className="mt-3 h-1 overflow-hidden rounded-full bg-plum-100" aria-hidden="true">
-                <div
-                  className="h-full rounded-full bg-accent transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                  style={{ width: `${((idx + 1) / STAGES.length) * 100}%` }}
-                />
-              </div>
-
-              {guidance ? (
-                <h2 id="stage-title" className="mt-5 font-display text-2xl text-ink sm:text-3xl">
-                  {guidance.headline}
-                </h2>
-              ) : (
-                <div className="mt-5 space-y-2.5" aria-busy="true">
-                  <h2 id="stage-title" className="sr-only">
-                    Loading guidance for {STAGE_META[stage].label}
-                  </h2>
-                  <Skeleton className="h-7 w-4/5" />
-                  <Skeleton className="h-7 w-2/5" />
+              <div className="px-5 pt-7 pb-8 sm:px-8 lg:pt-9">
+                <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-6">
+                  <div className="min-w-0 flex-1 basis-[300px]">
+                    <h2
+                      ref={title}
+                      id="stage-title"
+                      tabIndex={-1}
+                      className={
+                        guidance
+                          ? "max-w-[24ch] text-[clamp(27px,2.9vw,40px)] leading-[1.05] outline-none"
+                          : "sr-only"
+                      }
+                    >
+                      {guidance ? guidance.headline : `Loading guidance for ${STAGE_META[stage].label}`}
+                    </h2>
+                    {!guidance && !error && <UnfilledLines lines={2} className="max-w-md" />}
+                    <p className="mt-3.5 max-w-[56ch] text-base text-ink-2">{STAGE_META[stage].blurb}</p>
+                    {running && (
+                      <StatusLine status={status} waiting="Reading your policy for this stage" className="mt-4" />
+                    )}
+                  </div>
+                  {clocks.length > 0 && (
+                    <div className="flex flex-wrap gap-x-5 gap-y-4 pt-2">
+                      {clocks.map((c, i) => (
+                        <DateStamp key={c.unit} count={c.count} unit={c.unit} tilt={i % 2 ? 4 : -5} />
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
 
-              <p className="mt-3 text-base text-ink-muted">{STAGE_META[stage].blurb}</p>
-            </section>
+                {error && !guidance && (
+                  <div className="mt-7">
+                    <ErrorState
+                      title="Guidance for this stage didn’t load"
+                      message={error}
+                      onRetry={() => fetchGuidance(stage)}
+                    />
+                  </div>
+                )}
 
-            {error && !guidance && (
-              <div className="mt-4">
-                <ErrorState
-                  title="Guidance for this stage didn’t load"
-                  message={error}
-                  onRetry={() => fetchGuidance(stage)}
-                />
+                <ul
+                  className="mt-8 border-t-[1.5px] border-ink"
+                  aria-label={`Guidance for ${STAGE_META[stage].label}`}
+                >
+                  {guidance
+                    ? guidance.items.map((item) => (
+                        <li key={`${stage}:${item.title}`} className="border-b border-rule-2">
+                          <GuidanceRow
+                            item={item}
+                            done={session.done.includes(`${stage}:${item.title}`)}
+                            onToggle={() => toggle(item)}
+                          />
+                        </li>
+                      ))
+                    : !error &&
+                      [0, 1, 2, 3].map((i) => (
+                        <li key={i} className="border-b border-rule-2 py-6 pl-14" aria-hidden="true">
+                          <UnfilledLines lines={3} />
+                        </li>
+                      ))}
+                </ul>
+
+                {last && guidance && <Complete />}
               </div>
-            )}
 
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label={`Guidance for ${STAGE_META[stage].label}`}>
-              {guidance
-                ? guidance.items.map((item, i) => (
-                    <li key={`${stage}-${i}`}>
-                      <Reveal delay={i * 70} className="h-full">
-                        <GuidanceCard item={item} />
-                      </Reveal>
-                    </li>
-                  ))
-                : !error &&
-                  [0, 1, 2, 3].map((i) => (
-                    <li key={i} className="card space-y-3 p-5" aria-hidden="true">
-                      <Skeleton className="h-6 w-28 rounded-full" />
-                      <Skeleton className="h-5 w-3/4" />
-                      <SkeletonText lines={2} />
-                    </li>
-                  ))}
-            </ul>
-
-            {last && guidance && <Complete />}
-
-            <nav aria-label="Stages" className="mt-6 flex items-center justify-between gap-3">
-              <Button
-                variant="secondary"
-                disabled={idx === 0}
-                onClick={() => goTo(STAGES[idx - 1])}
+              <div className="perf mx-1" aria-hidden="true" />
+              <nav
+                aria-label="Move between stages"
+                className="flex flex-col-reverse gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8"
               >
-                <ArrowLeft className="size-3.5" />
-                {idx > 0 ? STAGE_META[STAGES[idx - 1]].label : "Back"}
-              </Button>
-
-              {!last ? (
-                <Button onClick={() => goTo(STAGES[idx + 1])}>
-                  Next: {STAGE_META[STAGES[idx + 1]].label}
-                  <ArrowRight className="size-3.5" />
-                </Button>
-              ) : (
-                <ButtonLink href="/coverage" variant="soft">
-                  Back to your coverage
-                </ButtonLink>
-              )}
-            </nav>
+                {idx > 0 ? (
+                  <Button variant="line" size="lg" onClick={() => goTo(STAGES[idx - 1])}>
+                    Back to {STAGE_META[STAGES[idx - 1]].label.toLowerCase()}
+                  </Button>
+                ) : (
+                  <span className="max-sm:hidden" />
+                )}
+                {!last ? (
+                  <Button size="lg" tear onClick={() => goTo(STAGES[idx + 1])}>
+                    Next: {STAGE_META[STAGES[idx + 1]].label}
+                  </Button>
+                ) : (
+                  <ButtonLink href="/coverage" variant="press" size="lg">
+                    Back to your coverage
+                  </ButtonLink>
+                )}
+              </nav>
+            </section>
           </div>
-
-          <aside className="space-y-4" aria-label="Your admission and questions">
-            <CaseCard hospital={hospital} />
-            <AskBox stage={stage} demo={config?.demo ?? false} />
-          </aside>
         </div>
+
+        <aside
+          className="grid gap-10 md:max-lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:self-stretch"
+          aria-label="Your admission and questions"
+        >
+          <CaseSlip />
+          {/* Stays beside the leaf, so a question can be asked while reading it. */}
+          <div data-print="hide" className="lg:sticky lg:top-[calc(var(--chrome-h)+24px)] lg:self-start">
+            <AskSlip stage={stage} demo={config?.demo ?? false} />
+          </div>
+        </aside>
       </div>
-    </AppShell>
+    </div>
   );
 }
 
-function GuidanceCard({ item }: { item: GuidanceItem }) {
-  const k = KIND[item.kind];
-  const Icon = k.Icon;
+function Title() {
   return (
-    <article className="card flex h-full flex-col p-5">
-      <span
-        className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-label font-semibold ${k.chip}`}
-      >
-        <Icon className="size-3.5 shrink-0" />
-        {k.label}
-      </span>
-      <h3 className="mt-3 font-display text-lg text-ink">{item.title}</h3>
-      <p className="mt-1.5 text-sm text-ink-muted">{item.detail}</p>
-      <div className="mt-auto pt-3.5">
-        <CitationChip citation={item.citation} />
+    <div className="grid items-end gap-x-16 gap-y-4 lg:grid-cols-[7fr_5fr]">
+      <h1 className="max-w-[17ch] text-[clamp(35px,4.6vw,62px)] leading-[0.97]">
+        Where you are, and what it costs to get it wrong
+      </h1>
+      <p className="max-w-[54ch] text-sm text-ink-2 sm:text-base lg:pb-1.5">
+        Guidance changes at every stage of the stay. Anything read from your
+        policy links to the clause it came from. The rest is marked as general
+        guidance.
+      </p>
+    </div>
+  );
+}
+
+/** The counts that matter at this stage, straight from the policy. */
+function clocksFor(stage: JourneyStage, policy: NormalizedPolicy, ctx: CaseContext) {
+  const pa = policy.preAuthorization;
+  const out: { count: string; unit: string }[] = [];
+  const add = (n: number | null, unit: string) => {
+    if (n) out.push({ count: String(n), unit });
+  };
+  if (stage === "admission") {
+    if (ctx.urgency === "emergency") add(pa.emergencyNoticeHours, "hours to tell them");
+    else add(pa.plannedNoticeHours, "hours ahead");
+  }
+  if (stage === "investigation") add(policy.preHospitalizationDays, "days before");
+  if (stage === "recovery") {
+    add(policy.reimbursement.claimWindowDays, "days to claim");
+    add(policy.postHospitalizationDays, "days after");
+  }
+  return out;
+}
+
+const KIND: Record<GuidanceItem["kind"], { label: string; tone: Tone }> = {
+  action: { label: "Do this now", tone: "neutral" },
+  cost: { label: "Costs money", tone: "watch" },
+  watch: { label: "Careful here", tone: "stop" },
+  document: { label: "Keep this", tone: "good" },
+};
+
+function GuidanceRow({
+  item,
+  done,
+  onToggle,
+}: {
+  item: GuidanceItem;
+  done: boolean;
+  onToggle: () => void;
+}) {
+  const id = useId();
+  const k = KIND[item.kind];
+  return (
+    <article aria-labelledby={id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 py-5 sm:gap-x-4 sm:py-6">
+      {/* The box is 28px; the label round it makes the target 44px. */}
+      <label className="relative -mt-2 -ml-2 grid size-11 cursor-pointer place-items-center self-start">
+        <input type="checkbox" checked={done} onChange={onToggle} className="peer sr-only" />
+        <span className="sr-only">Done: {item.title}</span>
+        <span
+          className="size-7 border-[1.5px] border-ink peer-focus-visible:outline-[2.5px] peer-focus-visible:outline-offset-3 peer-focus-visible:outline-pen"
+          aria-hidden="true"
+        />
+        <PenTick on={done} className="pointer-events-none absolute top-0 left-1 size-11 text-pen" />
+      </label>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+          <h3 id={id} className={`min-w-0 flex-1 basis-[16ch] text-xl ${done ? "text-ink-2" : ""}`}>
+            {item.title}
+          </h3>
+          {item.kind === "action" ? (
+            <span className="inline-flex min-h-6 items-center bg-press px-2 text-label leading-none font-bold whitespace-nowrap text-press-fg">
+              {k.label}
+            </span>
+          ) : (
+            <Tag tone={k.tone}>{k.label}</Tag>
+          )}
+        </div>
+        <p className="mt-2 max-w-[64ch] text-base text-ink-2">{item.detail}</p>
+        <div className="mt-3">
+          <CitationChip citation={item.citation} />
+        </div>
       </div>
     </article>
   );
@@ -246,38 +393,37 @@ function GuidanceCard({ item }: { item: GuidanceItem }) {
 
 function Complete() {
   return (
-    <Reveal>
-      <div className="mt-4 flex items-start gap-4 rounded-[var(--radius-card)] border border-sage-300/60 bg-sage-50 p-5">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-sage-500 text-white dark:text-canvas">
-          <Check className="size-5" />
-        </span>
-        <div>
-          <h2 className="font-display text-xl text-sage-700">
-            You’ve been through all four stages
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Keep your discharge summary, final bill and every receipt together
-            — the claim window starts at discharge. You can revisit any stage
-            above at any time.
-          </p>
-        </div>
+    <div className="mt-8 flex items-start gap-4 sm:gap-5">
+      <PenTick on className="-mt-1 size-12 shrink-0 text-pen sm:size-14" />
+      <div>
+        <h2 className="text-2xl">You’ve been through all four stages</h2>
+        <p className="mt-2 max-w-[58ch] text-base text-ink-2">
+          Keep your discharge summary, final bill and every receipt together:
+          the claim window starts at discharge. You can go back to any stage
+          above at any time.
+        </p>
       </div>
-    </Reveal>
+    </div>
   );
 }
 
-function CaseCard({ hospital }: { hospital: ReturnType<typeof getHospital> | null }) {
+/* ---------------- a yellow slip: where, and what it costs ---------------- */
+
+function CaseSlip() {
   const { session } = useStore();
+  const hospital = session.chosen ? getHospital(session.chosen.hospitalId) : null;
+
   if (!hospital) {
     return (
-      <div className="card">
+      <div data-sheet="yellow" className="p-6 shadow-[var(--lift)]">
         <EmptyState
           compact
+          as="h2"
           title="No hospital chosen yet"
           body="Guidance gets sharper once we know where you’re being admitted, because room rates and network status change what matters at each stage."
           action={
             <ButtonLink href="/hospitals" size="sm">
-              Pick a hospital <ArrowRight className="size-3.5" />
+              Pick a hospital
             </ButtonLink>
           }
         />
@@ -286,51 +432,64 @@ function CaseCard({ hospital }: { hospital: ReturnType<typeof getHospital> | nul
   }
 
   const room = hospital.rooms.find((r) => r.category === session.chosen?.roomCategory);
+  const estimate = session.matches.find((m) => m.hospital.id === hospital.id)?.estimate;
+  const days = session.ctx.expectedDays;
 
   return (
-    <section className="card p-5 sm:p-6" aria-labelledby="admission-title">
-      <div className="flex items-start justify-between gap-3">
-        <div className="label">Your admission</div>
-        <ButtonLink href="/hospitals" variant="ghost" size="sm" className="-mt-2 -mr-2">
+    <section data-sheet="yellow" className="px-6 pt-5 pb-6 shadow-[var(--lift)]" aria-labelledby="admission-title">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-base font-bold">Your admission</p>
+        <ButtonLink href="/hospitals" variant="text" size="sm" className="-mr-4">
           Change
         </ButtonLink>
       </div>
-      <h2 id="admission-title" className="mt-1 font-display text-xl text-ink">
+      <h2 id="admission-title" className="mt-1 text-2xl">
         {hospital.name}
       </h2>
-      <p className="mt-0.5 text-sm text-ink-muted">
-        {hospital.area}, {hospital.city} ·{" "}
-        <a href={`tel:${hospital.phone.replace(/\s/g, "")}`} className="text-accent underline decoration-plum-300 underline-offset-2">
+      <p className="mt-2 text-base text-ink-2">
+        {hospital.area}, {hospital.city}
+        <a
+          href={`tel:${hospital.phone.replace(/\s/g, "")}`}
+          className="tnum mt-0.5 flex min-h-11 w-fit items-center font-bold text-ink underline decoration-rule-2 hover:decoration-ink"
+        >
           {hospital.phone}
         </a>
       </p>
 
-      <dl className="mt-4 space-y-2.5 border-t border-line pt-4 text-sm">
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-ink-muted">Room</dt>
-          <dd className="font-medium text-ink">{session.chosen?.roomCategory ?? "—"}</dd>
-        </div>
+      <ul className="tnum mt-3 border-t-[1.5px] border-ink pt-2.5 text-base">
+        <Leader as="li" term="Room" className="py-0.5">
+          <strong>{session.chosen?.roomCategory ?? "Not chosen"}</strong>
+        </Leader>
         {room && (
-          <div className="flex items-center justify-between gap-3">
-            <dt className="text-ink-muted">Rate</dt>
-            <dd className="figure text-ink">{inr(room.ratePerDay)}/day</dd>
-          </div>
+          <Leader as="li" term="Rate" className="py-0.5">
+            <strong>{inr(room.ratePerDay)}</strong> a day
+          </Leader>
         )}
-        <div className="flex items-center justify-between gap-3">
-          <dt className="text-ink-muted">Expected stay</dt>
-          <dd className="figure text-ink">{session.ctx.expectedDays} days</dd>
-        </div>
-      </dl>
+        <Leader as="li" term="Expected stay" className="py-0.5">
+          <strong>
+            {days} {days === 1 ? "day" : "days"}
+          </strong>
+        </Leader>
+        {estimate && (
+          <Leader as="li" term="You’d pay, estimated" className="mt-1.5 border-t border-rule-2 pt-2.5 font-bold">
+            <span className="figure text-xl">{inr(estimate.patientPays)}</span>
+          </Leader>
+        )}
+      </ul>
 
-      <div className="mt-4 flex flex-wrap gap-1.5">
-        {hospital.accreditation.map((a) => (
-          <Pill key={a}>{a}</Pill>
-        ))}
-        {hospital.emergency24x7 && <Pill tone="sage">24×7 emergency</Pill>}
-      </div>
+      {(hospital.accreditation.length > 0 || hospital.emergency24x7) && (
+        <div className="mt-5 flex flex-wrap gap-1.5">
+          {hospital.accreditation.map((a) => (
+            <Tag key={a}>{a}</Tag>
+          ))}
+          {hospital.emergency24x7 && <Tag>24×7 emergency</Tag>}
+        </div>
+      )}
     </section>
   );
 }
+
+/* ---------------- a pink slip: what the policy means ---------------- */
 
 const SUGGESTIONS = [
   "Is a private room worth it here?",
@@ -338,7 +497,7 @@ const SUGGESTIONS = [
   "Which items will I have to pay in cash?",
 ];
 
-function AskBox({ stage, demo }: { stage: JourneyStage; demo: boolean }) {
+function AskSlip({ stage, demo }: { stage: JourneyStage; demo: boolean }) {
   const { session } = useStore();
   const { run, running, error } = useNdjson();
   const [question, setQuestion] = useState("");
@@ -357,11 +516,11 @@ function AskBox({ stage, demo }: { stage: JourneyStage; demo: boolean }) {
   };
 
   return (
-    <section className="card p-5 sm:p-6" aria-labelledby="ask-title">
-      <Eyebrow>
-        <Spark /> <span id="ask-title">Ask about your cover</span>
-      </Eyebrow>
-      <p className="mt-2 text-sm text-ink-muted">
+    <section data-sheet="pink" className="px-6 pt-5 pb-7 shadow-[var(--lift)]" aria-labelledby="ask-title">
+      <h2 id="ask-title" className="text-2xl">
+        Ask about your cover
+      </h2>
+      <p className="mt-2 text-sm text-ink-2">
         Answered only from your policy document. Clinical questions are for
         your treating team, not for this.
       </p>
@@ -380,8 +539,8 @@ function AskBox({ stage, demo }: { stage: JourneyStage; demo: boolean }) {
           id="ask-input"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="e.g. does my policy cover the implant?"
-          className="field min-w-0 flex-1 rounded-full"
+          placeholder="Is the implant covered?"
+          className="field min-w-0 flex-1"
           autoComplete="off"
         />
         <Button type="submit" loading={running} disabled={!question.trim()}>
@@ -390,49 +549,43 @@ function AskBox({ stage, demo }: { stage: JourneyStage; demo: boolean }) {
       </form>
 
       {!asked && (
-        <div className="mt-3">
-          <p className="label mb-2">Try asking</p>
-          <div className="flex flex-wrap gap-1.5">
-            {SUGGESTIONS.map((s) => (
+        <ul className="mt-5 border-t border-rule-2" aria-label="Questions to try">
+          {SUGGESTIONS.map((s) => (
+            <li key={s} className="border-b border-rule-2">
               <button
-                key={s}
                 type="button"
                 onClick={() => {
                   setQuestion(s);
                   ask(s);
                 }}
-                className="min-h-9 rounded-full border border-line bg-surface px-3 text-xs text-ink-muted transition-colors hover:border-plum-300 hover:bg-plum-50 hover:text-accent"
+                className="min-h-12 w-full py-2.5 text-left text-base leading-snug font-semibold decoration-rule-2 underline-offset-4 hover:underline"
               >
                 {s}
               </button>
-            ))}
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       {asked && (
-        <div className="mt-4 rounded-[14px] border border-line bg-canvas p-4">
-          <p className="text-xs font-medium text-ink-subtle">
-            You asked: <span className="text-ink">{asked}</span>
+        <div className="mt-5 border-t-[1.5px] border-ink pt-4">
+          <p className="text-sm text-ink-2">
+            You asked: <strong className="text-ink">{asked}</strong>
           </p>
-          <div className="mt-2.5">
+          <div className="mt-3">
             {error ? (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 <ErrorNote message={error} />
-                <Button variant="secondary" size="sm" onClick={() => ask(asked)}>
-                  <Refresh className="size-3.5" /> Try again
+                <Button variant="line" size="sm" onClick={() => ask(asked)}>
+                  Try again
                 </Button>
               </div>
             ) : (
-              <StreamingProse
-                text={answer}
-                streaming={running}
-                className="[&_p]:font-sans [&_p]:text-sm [&_p]:leading-[1.7]"
-              />
+              <StreamingProse text={answer} streaming={running} size="sm" />
             )}
           </div>
           {!running && answer && (
-            <p className="mt-3 border-t border-line pt-2.5 text-xs text-ink-subtle">
+            <p className="mt-4 border-t border-rule-2 pt-3 text-sm text-ink-2">
               {demo ? "Demo Mode response." : "Generated by Claude."} Confirm
               anything that affects money with your insurer before acting on it.
             </p>
@@ -440,37 +593,5 @@ function AskBox({ stage, demo }: { stage: JourneyStage; demo: boolean }) {
         </div>
       )}
     </section>
-  );
-}
-
-/* ---- icons ---- */
-
-function BoltIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M9.2 1 3.4 9h3.3l-.9 6 5.8-8H8.3l.9-6Z" />
-    </svg>
-  );
-}
-function CoinIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.2" />
-      <path d="M5.8 5.4h4.4M5.8 7.6h4.4M6.6 5.4c1.9 0 2.6 1 2.6 2.2S8.5 9.8 6.6 9.8l3.2 2.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-function AlertIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M8 1.4 15.2 14H.8L8 1.4Zm0 4.2a.8.8 0 0 0-.8.8v3a.8.8 0 0 0 1.6 0v-3a.8.8 0 0 0-.8-.8Zm0 6.5a.95.95 0 1 0 0-1.9.95.95 0 0 0 0 1.9Z" />
-    </svg>
-  );
-}
-function DocIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M4.4 1.5h5l3.1 3.1v9.9a1 1 0 0 1-1 1H4.4a1 1 0 0 1-1-1V2.5a1 1 0 0 1 1-1Zm4.7 1.6v2.1h2.1L9.1 3.1ZM5.6 8.2h4.8v1.2H5.6V8.2Zm0 2.6h3.2V12H5.6v-1.2Z" />
-    </svg>
   );
 }

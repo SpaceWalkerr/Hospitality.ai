@@ -1,17 +1,17 @@
 import { formatDate } from "@/lib/format";
 import type { DataSource } from "@/lib/types";
-import { Pill } from "./ui";
+import { Tag } from "./ui";
 
 /**
  * Where a hospital's figures came from.
  *
  * The demo dataset is invented, and a hospital name with a confident rate next
- * to it reads as fact — so illustrative data says so on every card, and real
+ * to it reads as fact. So illustrative data says so on every bill, and real
  * data says how old it is, because empanelment and tariffs change.
  */
 export function SourceLabel({ source }: { source: DataSource }) {
   if (source.kind === "illustrative") {
-    return <Pill tone="neutral">Illustrative data</Pill>;
+    return <Tag>Illustrative data</Tag>;
   }
   const from = {
     insurer_network_list: "Insurer network list",
@@ -19,9 +19,9 @@ export function SourceLabel({ source }: { source: DataSource }) {
     government_portal: "Government portal",
   }[source.kind];
   return (
-    <Pill tone="neutral">
-      {from} · checked {formatDate(source.asOf)}
-    </Pill>
+    <Tag>
+      {from}, checked {formatDate(source.asOf)}
+    </Tag>
   );
 }
 
@@ -29,8 +29,8 @@ export function SourceLabel({ source }: { source: DataSource }) {
 export function IllustrativeNotice({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <p role="note" className="mt-3 rounded-[12px] border border-line bg-surface-sunk px-3.5 py-2.5 text-sm text-ink-muted">
-      <strong className="font-semibold text-ink">These hospitals are illustrative.</strong>{" "}
+    <p role="note" className="max-w-[70ch] text-sm text-ink-2">
+      <strong className="text-ink">These hospitals are illustrative.</strong>{" "}
       Their names, rates, beds and network status are invented for this preview.
       Don’t use them to choose a real hospital.
     </p>

@@ -1,5 +1,5 @@
 /** Renders an ISO date as "13 Mar 2026", leaving anything else untouched. */
-export function formatDate(value: string | null): string | null {
+export function formatDate(value: string | null, month: "short" | "long" = "short"): string | null {
   if (!value) return null;
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!iso) return value;
@@ -7,7 +7,7 @@ export function formatDate(value: string | null): string | null {
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleDateString("en-GB", {
     day: "numeric",
-    month: "short",
+    month,
     year: "numeric",
     timeZone: "UTC",
   });

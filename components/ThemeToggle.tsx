@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { PenRing } from "./ui/Marks";
 
 /**
  * Theme preference: follow the system by default, or pin light / dark.
@@ -82,7 +83,8 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <div
       role="radiogroup"
       aria-label="Colour theme"
-      className={`inline-flex items-center rounded-full border border-line bg-surface/70 p-[3px] ${className}`}
+      data-print="hide"
+      className={`inline-flex items-center ${className}`}
       onKeyDown={(e) => {
         if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
         e.preventDefault();
@@ -105,13 +107,14 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
             title={label}
             tabIndex={on ? 0 : -1}
             onClick={() => setPref(id)}
-            className={`flex size-7 items-center justify-center rounded-full transition-colors duration-150 ${
-              on
-                ? "bg-accent-soft text-accent"
-                : "text-ink-subtle hover:text-ink"
+            // The header has no room for three 44px squares on a small phone, so
+            // on touch only the reach grows, not the drawing.
+            className={`relative flex size-9 items-center justify-center transition-colors duration-150 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1 ${
+              on ? "text-ink" : "text-ink-3 hover:text-ink"
             }`}
           >
-            <Icon className="size-[15px]" />
+            <Icon className="size-[17px]" />
+            <PenRing tight />
           </button>
         );
       })}

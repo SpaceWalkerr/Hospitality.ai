@@ -1,11 +1,14 @@
 "use client";
 
 import { useId, useRef } from "react";
+import { PenRing, TickBox } from "./Marks";
+import { Chevron } from "./Icons";
 
 /**
- * Segmented control, in two semantic flavours:
- *   as="tabs"  — switches a panel (role=tablist/tab, aria-controls)
- *   as="radio" — picks a value (role=radiogroup/radio)
+ * Options printed in a row; the chosen one is circled in ballpoint. Two
+ * semantic flavours:
+ *   as="tabs"  switches a panel (role=tablist/tab, aria-controls)
+ *   as="radio" picks a value (role=radiogroup/radio)
  * Both use a roving tabindex with arrow-key movement, so the group is a
  * single Tab stop, as the ARIA patterns expect.
  */
@@ -54,7 +57,7 @@ export function Segmented<T extends string>({
           move(-1);
         }
       }}
-      className={`flex rounded-full border border-line bg-surface-sunk p-1 ${className}`}
+      className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 px-1.5 sm:gap-x-5 sm:px-2 ${className}`}
     >
       {options.map(([id, text]) => {
         const on = id === value;
@@ -70,15 +73,19 @@ export function Segmented<T extends string>({
             aria-controls={tabs ? `${prefix}-panel-${id}` : undefined}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(id)}
-            className={`flex-1 rounded-full font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-200 ${
-              size === "sm" ? "min-h-8 px-3 text-xs" : "min-h-10 px-2 text-sm sm:px-3.5"
-            } ${
-              on
-                ? "bg-surface text-ink shadow-[var(--shadow-xs)]"
-                : "text-ink-subtle hover:text-ink"
-            }`}
+            className={`relative px-1.5 whitespace-nowrap transition-colors duration-150 ${
+              size === "sm" ? "min-h-10 text-sm pointer-coarse:min-h-11" : "min-h-11 text-base"
+            } ${on ? "font-bold text-ink" : "font-medium text-ink-2 hover:text-ink"}`}
           >
-            {text}
+            {/* The bold width is reserved up front, so choosing never shifts
+                the row. */}
+            <span className="grid">
+              <span className="col-start-1 row-start-1">{text}</span>
+              <span className="invisible col-start-1 row-start-1 font-bold" aria-hidden="true">
+                {text}
+              </span>
+            </span>
+            <PenRing />
           </button>
         );
       })}
@@ -99,18 +106,13 @@ export function TabPanel({
   className?: string;
 }) {
   return (
-    <div
-      role="tabpanel"
-      id={`${prefix}-panel-${id}`}
-      aria-labelledby={`${prefix}-tab-${id}`}
-      className={className}
-    >
+    <div role="tabpanel" id={`${prefix}-panel-${id}`} aria-labelledby={`${prefix}-tab-${id}`} className={className}>
       {children}
     </div>
   );
 }
 
-/** A filter toggle. aria-pressed carries the state; the tick shows it. */
+/** A tick-box filter. aria-pressed carries the state; the pen tick shows it. */
 export function Chip({
   active,
   onClick,
@@ -127,66 +129,33 @@ export function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-150 active:scale-[0.97] ${
-        active
-          ? "border-plum-300 bg-accent-soft text-accent"
-          : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 pr-1 text-sm whitespace-nowrap ${
+        active ? "font-bold text-ink" : "font-medium text-ink-2 hover:text-ink"
       }`}
     >
-      <span
-        className={`grid size-4 place-items-center rounded-full transition-all duration-200 ${
-          active ? "bg-accent text-accent-fg" : "border border-line-strong"
-        }`}
-        aria-hidden="true"
-      >
-        {active && (
-          <svg viewBox="0 0 16 16" className="size-3" fill="currentColor">
-            <path d="M6.2 11.4 3.3 8.5l1.1-1.1 1.8 1.8 4.4-4.4 1.1 1.1z" />
-          </svg>
-        )}
-      </span>
+      <TickBox on={active} />
       {children}
-      {count != null && (
-        <span className="figure text-label font-medium text-ink-subtle">{count}</span>
-      )}
+      {count != null && <span className="tnum text-label font-medium text-ink-3">({count})</span>}
     </button>
   );
 }
 
-/** Labelled form field. Hint and error are wired to the control via aria. */
-export function Field({
-  label,
-  hint,
-  error,
-  children,
+/** A native select drawn as a form box. */
+export function Select({
   className = "",
-}: {
-  label: string;
-  hint?: string;
-  error?: string | null;
-  children: (props: { id: string; "aria-describedby"?: string; "aria-invalid"?: boolean }) => React.ReactNode;
-  className?: string;
+  bare = false,
+  children,
+  ...rest
+}: React.SelectHTMLAttributes<HTMLSelectElement> & {
+  /** Drop the field's own border, for use inside a printed box. */
+  bare?: boolean;
 }) {
-  const id = useId();
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errId = error ? `${id}-err` : undefined;
-  const describedBy = [hintId, errId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={className}>
-      <label htmlFor={id} className="label mb-1.5 block">
-        {label}
-      </label>
-      {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
-      {hint && !error && (
-        <p id={hintId} className="mt-1.5 text-xs text-ink-subtle">
-          {hint}
-        </p>
-      )}
-      {error && (
-        <p id={errId} className="mt-1.5 text-xs font-medium text-clay-600">
-          {error}
-        </p>
-      )}
+    <div className={`select ${className}`}>
+      <select className={bare ? "field-bare" : "field"} {...rest}>
+        {children}
+      </select>
+      <Chevron className="size-4 text-ink" />
     </div>
   );
 }

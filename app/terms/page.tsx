@@ -7,7 +7,6 @@ export const metadata: Metadata = { title: "Terms of use" };
 export default function TermsPage() {
   return (
     <LegalPage
-      eyebrow="Terms"
       title="Terms of use"
       intro={
         <p>
